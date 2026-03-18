@@ -15,6 +15,7 @@ This file records design choices so the project remains scientifically consisten
 - Tests should be rerun in the `lopt` environment after changes and before commits.
 - Teacher trajectories should log the per-step state needed for imitation: fixed image, moved image, current transform, raw gradient, handcrafted velocity, scale, iteration, and loss.
 - The first imitation model uses fixed image, moved image, current transform, raw gradient, scale, and iteration as inputs, with teacher velocity as the target.
+- The registration loop should accept a pluggable update rule so handcrafted and learned updaters can be compared under the same transform and loss pipeline.
 
 ## Open Questions
 
@@ -30,6 +31,6 @@ This file records design choices so the project remains scientifically consisten
 - [x] M2: Build a reproducible classical baseline
 - [x] M3: Log teacher trajectories
 - [x] M4: Train a learned update rule by imitation
-- [ ] M5: Run the learned optimizer inside the loop
+- [x] M5: Run the learned optimizer inside the loop
 - [ ] M6: Fine-tune with truncated unrolling
 - [ ] M7: Validate reduced iteration schedules

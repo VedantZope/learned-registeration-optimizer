@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable, List, Optional, Sequence
+from typing import Callable, List, Optional, Protocol, Sequence
 
 import torch
 import torch.nn.functional as F
@@ -28,6 +28,19 @@ class RegistrationResult:
     moved: torch.Tensor
     records: List[IterationRecord]
     trajectory: List[TrajectorySample]
+
+
+class UpdateRule(Protocol):
+    def __call__(
+        self,
+        *,
+        fixed: torch.Tensor,
+        moved: torch.Tensor,
+        transform: torch.Tensor,
+        gradient: torch.Tensor,
+        scale: int,
+        iteration: int,
+    ) -> torch.Tensor: ...
 
 
 def _downsample_image(image: torch.Tensor, scale: int) -> torch.Tensor:
@@ -58,6 +71,67 @@ def gradient_descent_update(gradient: torch.Tensor, step_size: float) -> torch.T
     return -step_size * gradient
 
 
+def make_handcrafted_update_rule(step_size: float) -> UpdateRule:
+    def rule(
+        *,
+        fixed: torch.Tensor,
+        moved: torch.Tensor,
+        transform: torch.Tensor,
+        gradient: torch.Tensor,
+        scale: int,
+        iteration: int,
+    ) -> torch.Tensor:
+        del fixed, moved, transform, scale, iteration
+        return gradient_descent_update(gradient, step_size)
+
+    return rule
+
+
+def make_learned_update_rule(model: torch.nn.Module) -> UpdateRule:
+    def rule(
+        *,
+        fixed: torch.Tensor,
+        moved: torch.Tensor,
+        transform: torch.Tensor,
+        gradient: torch.Tensor,
+        scale: int,
+        iteration: int,
+    ) -> torch.Tensor:
+        spatial_shape = transform.shape[1:-1]
+        scale_channel = torch.full(
+            (fixed.shape[0], 1, *spatial_shape),
+            float(scale),
+            device=fixed.device,
+            dtype=fixed.dtype,
+        )
+        iteration_channel = torch.full(
+            (fixed.shape[0], 1, *spatial_shape),
+            float(iteration),
+            device=fixed.device,
+            dtype=fixed.dtype,
+        )
+        model_inputs = torch.cat(
+            [
+                fixed,
+                moved,
+                transform.permute(0, 3, 1, 2),
+                gradient.permute(0, 3, 1, 2),
+                scale_channel,
+                iteration_channel,
+            ],
+            dim=1,
+        )
+        model_was_training = model.training
+        model.eval()
+        with torch.no_grad():
+            prediction = model(model_inputs)
+        if model_was_training:
+            model.train()
+        return prediction.permute(0, 2, 3, 1)
+
+    return rule
+
+
 def run_classical_registration(
     fixed: torch.Tensor,
     moving: torch.Tensor,
@@ -67,6 +141,7 @@ def run_classical_registration(
     step_size: float = 0.5,
     integrator_steps: int = 4,
     loss_fn: Callable[[torch.Tensor, torch.Tensor], torch.Tensor] = ssd_loss,
+    update_rule: Optional[UpdateRule] = None,
     log_trajectory: bool = False,
     trajectory_path: Optional[str | Path] = None,
 ) -> RegistrationResult:
@@ -83,6 +158,8 @@ def run_classical_registration(
     )
     records: List[IterationRecord] = []
     trajectory: List[TrajectorySample] = []
+    if update_rule is None:
+        update_rule = make_handcrafted_update_rule(step_size)
 
     for scale, num_iterations in zip(scales, iterations_per_scale):
         fixed_scale = _downsample_image(fixed, scale)
@@ -94,7 +171,14 @@ def run_classical_registration(
             moved = warp_tensor(moving_scale, displacement)
             loss = loss_fn(fixed_scale, moved)
             gradient = torch.autograd.grad(loss, displacement)[0]
-            velocity = gradient_descent_update(gradient, step_size)
+            velocity = update_rule(
+                fixed=fixed_scale.detach(),
+                moved=moved.detach(),
+                transform=displacement.detach(),
+                gradient=gradient.detach(),
+                scale=scale,
+                iteration=iteration,
+            )
             increment = integrate_velocity(velocity, steps=integrator_steps)
             if log_trajectory:
                 trajectory.append(
