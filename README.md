@@ -31,7 +31,7 @@ Current implementation convention:
 | M3 | Log teacher trajectories | done | `lopt/data/trajectory.py`, `tests/test_classical_registration.py` |
 | M4 | Train a small learned update net by imitation | done | `lopt/models/`, `lopt/trainers/`, `tests/test_imitation.py` |
 | M5 | Replace the update rule inside the loop | done | `lopt/registration/loop.py`, `tests/test_learned_loop.py` |
-| M6 | Fine-tune with truncated unrolling | pending | `experiments/` |
+| M6 | Fine-tune with truncated unrolling | done | `lopt/trainers/unrolled.py`, `tests/test_unrolled_finetuning.py` |
 | M7 | Reduce iteration count without losing quality | pending | `reports/` |
 
 ## Project Layout

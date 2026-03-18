@@ -16,6 +16,8 @@ This file records design choices so the project remains scientifically consisten
 - Teacher trajectories should log the per-step state needed for imitation: fixed image, moved image, current transform, raw gradient, handcrafted velocity, scale, iteration, and loss.
 - The first imitation model uses fixed image, moved image, current transform, raw gradient, scale, and iteration as inputs, with teacher velocity as the target.
 - The registration loop should accept a pluggable update rule so handcrafted and learned updaters can be compared under the same transform and loss pipeline.
+- Truncated unrolling fine-tunes the learned updater on final registration similarity loss rather than teacher-velocity MSE.
+- The current M6 implementation uses a first-order unrolled approximation by detaching the raw registration gradient input to avoid unsupported second-order derivatives through the sampler stack.
 
 ## Open Questions
 
@@ -32,5 +34,5 @@ This file records design choices so the project remains scientifically consisten
 - [x] M3: Log teacher trajectories
 - [x] M4: Train a learned update rule by imitation
 - [x] M5: Run the learned optimizer inside the loop
-- [ ] M6: Fine-tune with truncated unrolling
+- [x] M6: Fine-tune with truncated unrolling
 - [ ] M7: Validate reduced iteration schedules

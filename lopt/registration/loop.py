@@ -43,6 +43,41 @@ class UpdateRule(Protocol):
     ) -> torch.Tensor: ...
 
 
+def build_learned_update_inputs(
+    *,
+    fixed: torch.Tensor,
+    moved: torch.Tensor,
+    transform: torch.Tensor,
+    gradient: torch.Tensor,
+    scale: int,
+    iteration: int,
+) -> torch.Tensor:
+    spatial_shape = transform.shape[1:-1]
+    scale_channel = torch.full(
+        (fixed.shape[0], 1, *spatial_shape),
+        float(scale),
+        device=fixed.device,
+        dtype=fixed.dtype,
+    )
+    iteration_channel = torch.full(
+        (fixed.shape[0], 1, *spatial_shape),
+        float(iteration),
+        device=fixed.device,
+        dtype=fixed.dtype,
+    )
+    return torch.cat(
+        [
+            fixed,
+            moved,
+            transform.permute(0, 3, 1, 2),
+            gradient.permute(0, 3, 1, 2),
+            scale_channel,
+            iteration_channel,
+        ],
+        dim=1,
+    )
+
+
 def _downsample_image(image: torch.Tensor, scale: int) -> torch.Tensor:
     if scale == 1:
         return image
@@ -97,29 +132,13 @@ def make_learned_update_rule(model: torch.nn.Module) -> UpdateRule:
         scale: int,
         iteration: int,
     ) -> torch.Tensor:
-        spatial_shape = transform.shape[1:-1]
-        scale_channel = torch.full(
-            (fixed.shape[0], 1, *spatial_shape),
-            float(scale),
-            device=fixed.device,
-            dtype=fixed.dtype,
-        )
-        iteration_channel = torch.full(
-            (fixed.shape[0], 1, *spatial_shape),
-            float(iteration),
-            device=fixed.device,
-            dtype=fixed.dtype,
-        )
-        model_inputs = torch.cat(
-            [
-                fixed,
-                moved,
-                transform.permute(0, 3, 1, 2),
-                gradient.permute(0, 3, 1, 2),
-                scale_channel,
-                iteration_channel,
-            ],
-            dim=1,
+        model_inputs = build_learned_update_inputs(
+            fixed=fixed,
+            moved=moved,
+            transform=transform,
+            gradient=gradient,
+            scale=scale,
+            iteration=iteration,
         )
         model_was_training = model.training
         model.eval()
@@ -210,6 +229,73 @@ def run_classical_registration(
     if trajectory_path is not None:
         save_trajectory(trajectory, trajectory_path)
     return RegistrationResult(displacement=displacement, moved=moved, records=records, trajectory=trajectory)
+
+
+def run_unrolled_learned_registration(
+    fixed: torch.Tensor,
+    moving: torch.Tensor,
+    *,
+    model: torch.nn.Module,
+    scales: Sequence[int] = (1,),
+    iterations_per_scale: Sequence[int] = (6,),
+    integrator_steps: int = 3,
+    loss_fn: Callable[[torch.Tensor, torch.Tensor], torch.Tensor] = ssd_loss,
+) -> tuple[torch.Tensor, RegistrationResult]:
+    """Run a differentiable learned-update registration rollout for fine-tuning."""
+
+    if fixed.shape != moving.shape:
+        raise ValueError(f"Expected matching shapes, got {tuple(fixed.shape)} and {tuple(moving.shape)}")
+    if len(scales) != len(iterations_per_scale):
+        raise ValueError("Expected one iteration count per scale")
+
+    spatial_shape = fixed.shape[2:]
+    displacement = torch.zeros(
+        fixed.shape[0], *spatial_shape, len(spatial_shape), device=fixed.device, dtype=fixed.dtype
+    )
+    records: List[IterationRecord] = []
+
+    for scale, num_iterations in zip(scales, iterations_per_scale):
+        fixed_scale = _downsample_image(fixed, scale)
+        moving_scale = _downsample_image(moving, scale)
+        displacement = _resize_displacement(displacement, fixed_scale.shape[2:])
+
+        for iteration in range(num_iterations):
+            displacement = displacement.requires_grad_(True)
+            moved = warp_tensor(moving_scale, displacement)
+            step_loss = loss_fn(fixed_scale, moved)
+            gradient = torch.autograd.grad(
+                step_loss,
+                displacement,
+                create_graph=False,
+                retain_graph=True,
+            )[0].detach()
+            model_inputs = build_learned_update_inputs(
+                fixed=fixed_scale,
+                moved=moved,
+                transform=displacement,
+                gradient=gradient,
+                scale=scale,
+                iteration=iteration,
+            )
+            velocity = model(model_inputs).permute(0, 2, 3, 1)
+            increment = integrate_velocity(velocity, steps=integrator_steps)
+            displacement = compose_displacements(displacement, increment)
+
+            records.append(
+                IterationRecord(
+                    scale=scale,
+                    iteration=iteration,
+                    loss=float(step_loss.detach().item()),
+                    gradient_norm=float(torch.linalg.vector_norm(gradient.detach()).item()),
+                    update_norm=float(torch.linalg.vector_norm(increment.detach()).item()),
+                )
+            )
+
+    displacement = _resize_displacement(displacement, spatial_shape)
+    moved = warp_tensor(moving, displacement)
+    final_loss = loss_fn(fixed, moved)
+    result = RegistrationResult(displacement=displacement, moved=moved, records=records, trajectory=[])
+    return final_loss, result
 
 
 def learned_update_step(state: RegistrationState) -> RegistrationState:
