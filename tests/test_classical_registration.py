@@ -65,9 +65,10 @@ def test_classical_registration_can_log_teacher_trajectory(tmp_path) -> None:
     assert first.moved.shape == moving.shape
     assert first.transform.shape == (1, 20, 20, 2)
     assert first.gradient.shape == (1, 20, 20, 2)
-    assert first.velocity.shape == (1, 20, 20, 2)
+    assert first.update.shape == (1, 20, 20, 2)
     assert trajectory_path.exists()
 
     payload = torch.load(trajectory_path)
     assert "samples" in payload
     assert len(payload["samples"]) == 5
+    assert "update" in payload["samples"][0]

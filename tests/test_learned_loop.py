@@ -8,7 +8,7 @@ from lopt.trainers import train_imitation
 from lopt.transforms import warp_tensor
 
 
-def test_learned_update_rule_can_run_inside_registration_loop() -> None:
+def test_learned_compositive_update_can_replace_teacher_update_in_loop() -> None:
     torch.manual_seed(0)
     fixed, moving, _ = make_gaussian_blob_pair(size=16, translation=(0.08, -0.05))
 

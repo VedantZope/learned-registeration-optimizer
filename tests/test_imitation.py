@@ -24,7 +24,7 @@ def test_trajectory_dataset_shapes_match_2d_model() -> None:
     assert sample["target"].shape == (2, 16, 16)
 
 
-def test_imitation_trainer_can_overfit_tiny_teacher_set() -> None:
+def test_imitation_trainer_can_overfit_tiny_teacher_update_field() -> None:
     torch.manual_seed(0)
     fixed, moving, _ = make_gaussian_blob_pair(size=16, translation=(0.08, -0.05))
     result = run_classical_registration(

@@ -6,7 +6,7 @@ from lopt.registration import run_classical_registration, run_unrolled_learned_r
 from lopt.trainers import finetune_with_unrolling, train_imitation
 
 
-def test_unrolled_finetuning_improves_rollout_loss() -> None:
+def test_unrolled_finetuning_improves_compositive_rollout_loss() -> None:
     torch.manual_seed(0)
     fixed, moving, _ = make_gaussian_blob_pair(size=16, translation=(0.08, -0.05))
 
