@@ -4,8 +4,8 @@ This file records design choices so the project remains scientifically consisten
 
 ## Fixed Decisions
 
-- The learned update output is a velocity field.
-- Diffeomorphic composition is the primary transform update path.
+- The learned update output is a direct local compositive update field aligned with the default FireANTs path.
+- Compositive near-identity warp composition is the primary transform update path.
 - The current dense warp backend stores warps as normalized displacement fields in `grid_sample` coordinates.
 - Dense vector fields use the shape convention `[B, *spatial, dims]`.
 - Imitation learning is the first training stage.
@@ -13,11 +13,12 @@ This file records design choices so the project remains scientifically consisten
 - The first optimizer network should be small and convolutional.
 - Documentation should be updated when milestones, conventions, or method details change.
 - Tests should be rerun in the `lopt` environment after changes and before commits.
-- Teacher trajectories should log the per-step state needed for imitation: fixed image, moved image, current transform, raw gradient, handcrafted velocity, scale, iteration, and loss.
-- The first imitation model uses fixed image, moved image, current transform, raw gradient, scale, and iteration as inputs, with teacher velocity as the target.
+- Teacher trajectories should log the per-step state needed for imitation: fixed image, moved image, current transform, raw gradient, handcrafted update field, scale, iteration, and loss.
+- The first imitation model uses fixed image, moved image, current transform, raw gradient, scale, and iteration as inputs, with the teacher local update field as the target.
 - The registration loop should accept a pluggable update rule so handcrafted and learned updaters can be compared under the same transform and loss pipeline.
-- Truncated unrolling fine-tunes the learned updater on final registration similarity loss rather than teacher-velocity MSE.
+- Truncated unrolling fine-tunes the learned updater on final registration similarity loss rather than teacher-update MSE.
 - The current M6 implementation uses a first-order unrolled approximation by detaching the raw registration gradient input to avoid unsupported second-order derivatives through the sampler stack.
+- The repository keeps SVF/scaling-and-squaring utilities for reference and experiments, but the main optimizer-learning path is now compositive.
 
 ## Literature Note
 

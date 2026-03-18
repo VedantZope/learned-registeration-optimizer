@@ -16,8 +16,14 @@ class TrajectorySample:
     moved: torch.Tensor
     transform: torch.Tensor
     gradient: torch.Tensor
-    velocity: torch.Tensor
+    update: torch.Tensor
     loss: float
+
+    @property
+    def velocity(self) -> torch.Tensor:
+        """Backward-compatible alias from the earlier SVF-style prototype."""
+
+        return self.update
 
 
 def save_trajectory(samples: List[TrajectorySample], path: str | Path) -> None:
@@ -30,7 +36,7 @@ def save_trajectory(samples: List[TrajectorySample], path: str | Path) -> None:
                 "moved": sample.moved,
                 "transform": sample.transform,
                 "gradient": sample.gradient,
-                "velocity": sample.velocity,
+                "update": sample.update,
                 "loss": sample.loss,
             }
             for sample in samples
@@ -49,7 +55,7 @@ def load_trajectory(path: str | Path) -> List[TrajectorySample]:
             moved=sample["moved"],
             transform=sample["transform"],
             gradient=sample["gradient"],
-            velocity=sample["velocity"],
+            update=sample.get("update", sample["velocity"]),
             loss=sample["loss"],
         )
         for sample in payload["samples"]
@@ -73,7 +79,7 @@ class TrajectoryDataset(Dataset[dict[str, torch.Tensor]]):
 
         transform = sample.transform.permute(0, 3, 1, 2)
         gradient = sample.gradient.permute(0, 3, 1, 2)
-        velocity = sample.velocity.permute(0, 3, 1, 2)
+        update = sample.update.permute(0, 3, 1, 2)
 
         inputs = torch.cat(
             [
@@ -88,7 +94,7 @@ class TrajectoryDataset(Dataset[dict[str, torch.Tensor]]):
         )
         return {
             "inputs": inputs.squeeze(0),
-            "target": velocity.squeeze(0),
+            "target": update.squeeze(0),
             "scale": torch.tensor(sample.scale, dtype=torch.int64),
             "iteration": torch.tensor(sample.iteration, dtype=torch.int64),
         }

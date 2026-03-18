@@ -8,10 +8,10 @@ Instead of fixing the registration optimizer and only learning image features, t
 
 - Raw registration gradient:
   - `g_t = grad_phi C(F, M o phi_t)`
-- Learned velocity update:
-  - `v_t = f_theta(F, M o phi_t, g_t, u_{t-1}, phi_t, scale, t)`
-- Diffeomorphic warp update:
-  - `phi_{t+1} = phi_t o exp(v_t)`
+- Learned local update:
+  - `u_t = f_theta(F, M o phi_t, g_t, u_{t-1}, phi_t, scale, t)`
+- Compositive warp update:
+  - `phi_{t+1} = phi_t o (Id + u_t)`
 
 The goal is to learn better optimizer steps while keeping optimization in the loop.
 
@@ -19,7 +19,8 @@ Current implementation convention:
 
 - images are stored as `[B, C, *spatial]`
 - vector fields are stored as `[B, *spatial, dims]`
-- dense warps are currently represented as normalized displacement fields compatible with `torch.nn.functional.grid_sample`
+- dense warps are represented as normalized displacement fields compatible with `torch.nn.functional.grid_sample`
+- the main optimizer-learning path targets FireANTs-style compositive local updates rather than SVF outputs
 
 ## Milestones
 
@@ -76,7 +77,7 @@ python -m pytest -q
 
 ## Initial Development Rules
 
-- Keep learned updates in velocity form.
+- Keep learned updates aligned with the direct compositive FireANTs update path.
 - Keep scale as an explicit part of the optimizer state.
 - Separate registration state updates from loss computation.
 - Prefer small, local convolutional update networks over large direct-prediction models.

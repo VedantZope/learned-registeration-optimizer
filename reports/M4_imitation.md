@@ -2,7 +2,7 @@
 
 ## Goal
 
-Train the first learned update network to imitate the handcrafted teacher velocity from logged teacher trajectories.
+Train the first learned update network to imitate the handcrafted teacher local update field from logged teacher trajectories.
 
 ## Setup
 
@@ -17,9 +17,9 @@ Inputs to the model:
 
 Target:
 
-- teacher velocity
+- teacher local update field
 
-The current implementation uses a small 2D convolutional network and a plain MSE loss on teacher velocity.
+The current implementation uses a small 2D convolutional network and a plain MSE loss on the teacher local update field.
 
 ## Result
 

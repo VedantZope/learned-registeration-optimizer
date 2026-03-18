@@ -10,7 +10,7 @@ import torch.nn.functional as F
 from lopt.data import TrajectorySample, save_trajectory
 from lopt.losses import ssd_loss
 from lopt.registration.state import RegistrationState
-from lopt.transforms import compose_displacements, integrate_velocity, warp_tensor
+from lopt.transforms import compose_displacements, warp_tensor
 
 
 @dataclass
@@ -101,7 +101,7 @@ def _resize_displacement(displacement: torch.Tensor, size: Sequence[int]) -> tor
 
 
 def gradient_descent_update(gradient: torch.Tensor, step_size: float) -> torch.Tensor:
-    """Handcrafted baseline update that will later be replaced by the learned optimizer."""
+    """Handcrafted direct local update used as the initial teacher."""
 
     return -step_size * gradient
 
@@ -164,7 +164,7 @@ def run_classical_registration(
     log_trajectory: bool = False,
     trajectory_path: Optional[str | Path] = None,
 ) -> RegistrationResult:
-    """Run a minimal classical deformable registration loop from identity."""
+    """Run a minimal compositive registration loop from identity."""
 
     if fixed.shape != moving.shape:
         raise ValueError(f"Expected matching shapes, got {tuple(fixed.shape)} and {tuple(moving.shape)}")
@@ -190,7 +190,7 @@ def run_classical_registration(
             moved = warp_tensor(moving_scale, displacement)
             loss = loss_fn(fixed_scale, moved)
             gradient = torch.autograd.grad(loss, displacement)[0]
-            velocity = update_rule(
+            update = update_rule(
                 fixed=fixed_scale.detach(),
                 moved=moved.detach(),
                 transform=displacement.detach(),
@@ -198,7 +198,6 @@ def run_classical_registration(
                 scale=scale,
                 iteration=iteration,
             )
-            increment = integrate_velocity(velocity, steps=integrator_steps)
             if log_trajectory:
                 trajectory.append(
                     TrajectorySample(
@@ -208,11 +207,11 @@ def run_classical_registration(
                         moved=moved.detach().cpu(),
                         transform=displacement.detach().cpu(),
                         gradient=gradient.detach().cpu(),
-                        velocity=velocity.detach().cpu(),
+                        update=update.detach().cpu(),
                         loss=float(loss.detach().item()),
                     )
                 )
-            displacement = compose_displacements(displacement.detach(), increment.detach())
+            displacement = compose_displacements(displacement.detach(), update.detach())
 
             records.append(
                 IterationRecord(
@@ -220,7 +219,7 @@ def run_classical_registration(
                     iteration=iteration,
                     loss=float(loss.detach().item()),
                     gradient_norm=float(torch.linalg.vector_norm(gradient.detach()).item()),
-                    update_norm=float(torch.linalg.vector_norm(increment.detach()).item()),
+                    update_norm=float(torch.linalg.vector_norm(update.detach()).item()),
                 )
             )
 
@@ -241,12 +240,13 @@ def run_unrolled_learned_registration(
     integrator_steps: int = 3,
     loss_fn: Callable[[torch.Tensor, torch.Tensor], torch.Tensor] = ssd_loss,
 ) -> tuple[torch.Tensor, RegistrationResult]:
-    """Run a differentiable learned-update registration rollout for fine-tuning."""
+    """Run a differentiable learned-update compositive rollout for fine-tuning."""
 
     if fixed.shape != moving.shape:
         raise ValueError(f"Expected matching shapes, got {tuple(fixed.shape)} and {tuple(moving.shape)}")
     if len(scales) != len(iterations_per_scale):
         raise ValueError("Expected one iteration count per scale")
+    del integrator_steps
 
     spatial_shape = fixed.shape[2:]
     displacement = torch.zeros(
@@ -277,9 +277,8 @@ def run_unrolled_learned_registration(
                 scale=scale,
                 iteration=iteration,
             )
-            velocity = model(model_inputs).permute(0, 2, 3, 1)
-            increment = integrate_velocity(velocity, steps=integrator_steps)
-            displacement = compose_displacements(displacement, increment)
+            update = model(model_inputs).permute(0, 2, 3, 1)
+            displacement = compose_displacements(displacement, update)
 
             records.append(
                 IterationRecord(
@@ -287,7 +286,7 @@ def run_unrolled_learned_registration(
                     iteration=iteration,
                     loss=float(step_loss.detach().item()),
                     gradient_norm=float(torch.linalg.vector_norm(gradient.detach()).item()),
-                    update_norm=float(torch.linalg.vector_norm(increment.detach()).item()),
+                    update_norm=float(torch.linalg.vector_norm(update.detach()).item()),
                 )
             )
 

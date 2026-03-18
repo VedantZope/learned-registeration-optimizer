@@ -22,35 +22,34 @@ where:
 
 ## Learned Optimizer
 
-The learned optimizer maps the state to a velocity update:
+The learned optimizer maps the state to a local near-identity update field:
 
-`v_t = f_theta(s_t)`
+`u_t = f_theta(s_t)`
 
-This project treats `v_t` as a velocity field, not a generic displacement update.
+This project now targets the compositive FireANTs-style update, where `u_t` is a
+small direct warp increment rather than an SVF that must be exponentiated.
 
 ## Warp Update
 
-The preferred update rule is diffeomorphic:
+The preferred update rule is a compositive near-identity step:
 
-`phi_{t+1} = phi_t o exp(v_t)`
+`phi_{t+1} = phi_t o (Id + u_t)`
 
-where `exp(v_t)` is computed with a scaling-and-squaring style integration procedure.
+In code, this is represented by direct composition of dense displacement-style
+increments with the current warp.
 
 ## Representation Convention
 
 For the current implementation:
 
-- `v_t` is a dense stationary velocity field
+- `u_t` is a dense local update field
 - `phi_t` is the current warp
 - dense vector fields are represented as normalized `grid_sample` displacements
 - tensor shape convention for vector fields is `[B, *spatial, dims]`
 - tensor shape convention for images is `[B, C, *spatial]`
 
-So in code, the incremental output of `exp(v_t)` is currently represented as a dense displacement field in normalized coordinates, which is then composed into the current warp.
-
-## Why Velocity Instead Of Displacement
-
-The project does not use arbitrary displacement exponentiation. Scaling-and-squaring is only well-defined for velocity-style parameterizations. This keeps the method aligned with diffeomorphic registration rather than unconstrained displacement accumulation.
+So in code, the learned output is directly interpreted as the local update field
+that gets composed into the current warp.
 
 ## Training Stages
 

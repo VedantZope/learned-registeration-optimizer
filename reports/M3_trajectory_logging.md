@@ -16,7 +16,7 @@ Each logged sample contains:
 - moved image at the current scale
 - current transform
 - raw registration gradient
-- handcrafted velocity update
+- handcrafted local update field
 - scale
 - iteration
 - loss

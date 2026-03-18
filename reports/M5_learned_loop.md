@@ -8,7 +8,7 @@ Run the trained imitation model inside the registration loop and verify that rep
 
 - pluggable update-rule interface in [loop.py](/data/vedant/learned-registration-optimizer/lopt/registration/loop.py)
 - handcrafted update-rule wrapper
-- learned update-rule wrapper that builds the model input state and predicts velocity in-loop
+- learned update-rule wrapper that builds the model input state and predicts a direct local update field in-loop
 
 ## Result
 

@@ -11,7 +11,8 @@ class RegistrationState:
     Convention:
     - images are `[B, C, *spatial]`
     - gradients, updates, and transforms are `[B, *spatial, dims]`
-    - transforms are stored as normalized displacement fields for now
+    - transforms are stored as normalized displacement fields
+    - learned outputs are direct local update fields in the same representation
     """
 
     fixed: torch.Tensor

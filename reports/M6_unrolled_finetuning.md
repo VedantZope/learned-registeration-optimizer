@@ -9,7 +9,7 @@ Move beyond teacher imitation by fine-tuning the learned updater on final regist
 - differentiable learned rollout helper in [loop.py](/data/vedant/learned-registration-optimizer/lopt/registration/loop.py)
 - unrolled fine-tuning trainer in [unrolled.py](/data/vedant/learned-registration-optimizer/lopt/trainers/unrolled.py)
 
-The training objective now uses final rollout similarity loss instead of teacher-velocity MSE.
+The training objective now uses final rollout similarity loss instead of teacher-update MSE.
 
 Current implementation note:
 
