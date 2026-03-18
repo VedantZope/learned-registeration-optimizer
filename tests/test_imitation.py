@@ -46,5 +46,21 @@ def test_imitation_trainer_can_overfit_tiny_teacher_set() -> None:
         learning_rate=1e-2,
     )
 
-    assert history[0].loss > history[-1].loss
-    assert history[-1].loss < 1e-3
+    initial_loss = history[0].loss
+    final_loss = history[-1].loss
+    assert initial_loss > final_loss
+    assert final_loss < 0.1 * initial_loss
+    assert final_loss < 1e-3
+
+    with torch.no_grad():
+        batch_inputs = torch.stack([dataset[i]["inputs"] for i in range(len(dataset))], dim=0)
+        batch_targets = torch.stack([dataset[i]["target"] for i in range(len(dataset))], dim=0)
+        predictions = model(batch_inputs)
+
+    mse = torch.mean((predictions - batch_targets) ** 2).item()
+    mae = torch.mean(torch.abs(predictions - batch_targets)).item()
+    max_abs_error = torch.max(torch.abs(predictions - batch_targets)).item()
+
+    assert mse < 1e-3
+    assert mae < 5e-3
+    assert max_abs_error < 5e-2
