@@ -19,6 +19,7 @@ This file records design choices so the project remains scientifically consisten
 - Truncated unrolling fine-tunes the learned updater on final registration similarity loss rather than teacher-update MSE.
 - The current M6 implementation uses a first-order unrolled approximation by detaching the raw registration gradient input to avoid unsupported second-order derivatives through the sampler stack.
 - The repository keeps SVF/scaling-and-squaring utilities for reference and experiments, but the main optimizer-learning path is now compositive.
+- Reduced-forward-pass experiments are evaluated by composing the same learned local update multiple times per outer iteration, i.e. compositive update power.
 
 ## Literature Note
 
@@ -54,4 +55,4 @@ This file records design choices so the project remains scientifically consisten
 - [x] M4: Train a learned update rule by imitation
 - [x] M5: Run the learned optimizer inside the loop
 - [x] M6: Fine-tune with truncated unrolling
-- [ ] M7: Validate reduced iteration schedules
+- [x] M7: Validate reduced iteration schedules

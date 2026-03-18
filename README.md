@@ -33,7 +33,7 @@ Current implementation convention:
 | M4 | Train a small learned update net by imitation | done | `lopt/models/`, `lopt/trainers/`, `tests/test_imitation.py` |
 | M5 | Replace the update rule inside the loop | done | `lopt/registration/loop.py`, `tests/test_learned_loop.py` |
 | M6 | Fine-tune with truncated unrolling | done | `lopt/trainers/unrolled.py`, `tests/test_unrolled_finetuning.py` |
-| M7 | Reduce iteration count without losing quality | pending | `reports/` |
+| M7 | Reduce iteration count without losing quality | done | `tests/test_reduced_schedule.py`, `reports/M7_reduced_schedule.md` |
 
 ## Project Layout
 

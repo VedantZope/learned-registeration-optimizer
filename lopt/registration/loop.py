@@ -43,6 +43,17 @@ class UpdateRule(Protocol):
     ) -> torch.Tensor: ...
 
 
+def compose_update_power(update: torch.Tensor, power: int) -> torch.Tensor:
+    """Compose the same local update field with itself multiple times."""
+
+    if power < 1:
+        raise ValueError("power must be at least 1")
+    composed = update
+    for _ in range(power - 1):
+        composed = compose_displacements(composed, update)
+    return composed
+
+
 def build_learned_update_inputs(
     *,
     fixed: torch.Tensor,
@@ -159,6 +170,7 @@ def run_classical_registration(
     iterations_per_scale: Sequence[int] = (25,),
     step_size: float = 0.5,
     integrator_steps: int = 4,
+    update_power: int = 1,
     loss_fn: Callable[[torch.Tensor, torch.Tensor], torch.Tensor] = ssd_loss,
     update_rule: Optional[UpdateRule] = None,
     log_trajectory: bool = False,
@@ -170,6 +182,7 @@ def run_classical_registration(
         raise ValueError(f"Expected matching shapes, got {tuple(fixed.shape)} and {tuple(moving.shape)}")
     if len(scales) != len(iterations_per_scale):
         raise ValueError("Expected one iteration count per scale")
+    del integrator_steps
 
     spatial_shape = fixed.shape[2:]
     displacement = torch.zeros(
@@ -211,7 +224,8 @@ def run_classical_registration(
                         loss=float(loss.detach().item()),
                     )
                 )
-            displacement = compose_displacements(displacement.detach(), update.detach())
+            powered_update = compose_update_power(update.detach(), update_power)
+            displacement = compose_displacements(displacement.detach(), powered_update)
 
             records.append(
                 IterationRecord(
@@ -219,7 +233,7 @@ def run_classical_registration(
                     iteration=iteration,
                     loss=float(loss.detach().item()),
                     gradient_norm=float(torch.linalg.vector_norm(gradient.detach()).item()),
-                    update_norm=float(torch.linalg.vector_norm(update.detach()).item()),
+                    update_norm=float(torch.linalg.vector_norm(powered_update.detach()).item()),
                 )
             )
 
@@ -238,6 +252,7 @@ def run_unrolled_learned_registration(
     scales: Sequence[int] = (1,),
     iterations_per_scale: Sequence[int] = (6,),
     integrator_steps: int = 3,
+    update_power: int = 1,
     loss_fn: Callable[[torch.Tensor, torch.Tensor], torch.Tensor] = ssd_loss,
 ) -> tuple[torch.Tensor, RegistrationResult]:
     """Run a differentiable learned-update compositive rollout for fine-tuning."""
@@ -278,7 +293,8 @@ def run_unrolled_learned_registration(
                 iteration=iteration,
             )
             update = model(model_inputs).permute(0, 2, 3, 1)
-            displacement = compose_displacements(displacement, update)
+            powered_update = compose_update_power(update, update_power)
+            displacement = compose_displacements(displacement, powered_update)
 
             records.append(
                 IterationRecord(
@@ -286,7 +302,7 @@ def run_unrolled_learned_registration(
                     iteration=iteration,
                     loss=float(step_loss.detach().item()),
                     gradient_norm=float(torch.linalg.vector_norm(gradient.detach()).item()),
-                    update_norm=float(torch.linalg.vector_norm(update.detach()).item()),
+                    update_norm=float(torch.linalg.vector_norm(powered_update.detach()).item()),
                 )
             )
 
