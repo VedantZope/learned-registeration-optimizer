@@ -13,6 +13,7 @@ This file records design choices so the project remains scientifically consisten
 - The first optimizer network should be small and convolutional.
 - Documentation should be updated when milestones, conventions, or method details change.
 - Tests should be rerun in the `lopt` environment after changes and before commits.
+- Teacher trajectories should log the per-step state needed for imitation: fixed image, moved image, current transform, raw gradient, handcrafted velocity, scale, iteration, and loss.
 
 ## Open Questions
 
@@ -26,7 +27,7 @@ This file records design choices so the project remains scientifically consisten
 - [x] M0: Write formulation and initial rules
 - [x] M1: Implement transform primitives
 - [x] M2: Build a reproducible classical baseline
-- [ ] M3: Log teacher trajectories
+- [x] M3: Log teacher trajectories
 - [ ] M4: Train a learned update rule by imitation
 - [ ] M5: Run the learned optimizer inside the loop
 - [ ] M6: Fine-tune with truncated unrolling

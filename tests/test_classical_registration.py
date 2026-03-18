@@ -1,4 +1,5 @@
 import torch
+import torch.serialization
 
 from lopt.data import make_gaussian_blob_pair
 from lopt.losses import ssd_loss
@@ -41,3 +42,32 @@ def test_classical_registration_logs_positive_norms() -> None:
     assert result.records
     assert result.records[0].gradient_norm > 0.0
     assert result.records[0].update_norm > 0.0
+
+
+def test_classical_registration_can_log_teacher_trajectory(tmp_path) -> None:
+    fixed, moving, _ = make_gaussian_blob_pair(size=20, translation=(0.08, -0.06))
+    trajectory_path = tmp_path / "trajectory.pt"
+
+    result = run_classical_registration(
+        fixed,
+        moving,
+        scales=(1,),
+        iterations_per_scale=(5,),
+        step_size=0.8,
+        integrator_steps=3,
+        log_trajectory=True,
+        trajectory_path=trajectory_path,
+    )
+
+    assert len(result.trajectory) == 5
+    first = result.trajectory[0]
+    assert first.fixed.shape == fixed.shape
+    assert first.moved.shape == moving.shape
+    assert first.transform.shape == (1, 20, 20, 2)
+    assert first.gradient.shape == (1, 20, 20, 2)
+    assert first.velocity.shape == (1, 20, 20, 2)
+    assert trajectory_path.exists()
+
+    payload = torch.load(trajectory_path)
+    assert "samples" in payload
+    assert len(payload["samples"]) == 5

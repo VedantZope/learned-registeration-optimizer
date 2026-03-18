@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Callable, List, Sequence
+from pathlib import Path
+from typing import Callable, List, Optional, Sequence
 
 import torch
 import torch.nn.functional as F
 
+from lopt.data import TrajectorySample, save_trajectory
 from lopt.losses import ssd_loss
 from lopt.registration.state import RegistrationState
 from lopt.transforms import compose_displacements, integrate_velocity, warp_tensor
@@ -25,6 +27,7 @@ class RegistrationResult:
     displacement: torch.Tensor
     moved: torch.Tensor
     records: List[IterationRecord]
+    trajectory: List[TrajectorySample]
 
 
 def _downsample_image(image: torch.Tensor, scale: int) -> torch.Tensor:
@@ -64,6 +67,8 @@ def run_classical_registration(
     step_size: float = 0.5,
     integrator_steps: int = 4,
     loss_fn: Callable[[torch.Tensor, torch.Tensor], torch.Tensor] = ssd_loss,
+    log_trajectory: bool = False,
+    trajectory_path: Optional[str | Path] = None,
 ) -> RegistrationResult:
     """Run a minimal classical deformable registration loop from identity."""
 
@@ -77,6 +82,7 @@ def run_classical_registration(
         fixed.shape[0], *spatial_shape, len(spatial_shape), device=fixed.device, dtype=fixed.dtype
     )
     records: List[IterationRecord] = []
+    trajectory: List[TrajectorySample] = []
 
     for scale, num_iterations in zip(scales, iterations_per_scale):
         fixed_scale = _downsample_image(fixed, scale)
@@ -90,6 +96,19 @@ def run_classical_registration(
             gradient = torch.autograd.grad(loss, displacement)[0]
             velocity = gradient_descent_update(gradient, step_size)
             increment = integrate_velocity(velocity, steps=integrator_steps)
+            if log_trajectory:
+                trajectory.append(
+                    TrajectorySample(
+                        scale=scale,
+                        iteration=iteration,
+                        fixed=fixed_scale.detach().cpu(),
+                        moved=moved.detach().cpu(),
+                        transform=displacement.detach().cpu(),
+                        gradient=gradient.detach().cpu(),
+                        velocity=velocity.detach().cpu(),
+                        loss=float(loss.detach().item()),
+                    )
+                )
             displacement = compose_displacements(displacement.detach(), increment.detach())
 
             records.append(
@@ -104,7 +123,9 @@ def run_classical_registration(
 
     displacement = _resize_displacement(displacement, spatial_shape)
     moved = warp_tensor(moving, displacement)
-    return RegistrationResult(displacement=displacement, moved=moved, records=records)
+    if trajectory_path is not None:
+        save_trajectory(trajectory, trajectory_path)
+    return RegistrationResult(displacement=displacement, moved=moved, records=records, trajectory=trajectory)
 
 
 def learned_update_step(state: RegistrationState) -> RegistrationState:

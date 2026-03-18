@@ -28,7 +28,7 @@ Current implementation convention:
 | M0 | Formalize the method and constraints | done | `theory/formulation.md` |
 | M1 | Build minimal warp and integration primitives | done | `lopt/transforms/`, `tests/test_scaffold.py` |
 | M2 | Reproduce a classical baseline loop | done | `lopt/registration/loop.py`, `tests/test_classical_registration.py` |
-| M3 | Log teacher trajectories | pending | `scripts/` |
+| M3 | Log teacher trajectories | done | `lopt/data/trajectory.py`, `tests/test_classical_registration.py` |
 | M4 | Train a small learned update net by imitation | pending | `lopt/models/`, `lopt/trainers/` |
 | M5 | Replace the update rule inside the loop | pending | `lopt/registration/` |
 | M6 | Fine-tune with truncated unrolling | pending | `experiments/` |
