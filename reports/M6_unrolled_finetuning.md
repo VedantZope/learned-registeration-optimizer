@@ -28,3 +28,19 @@ The test in [test_unrolled_finetuning.py](/data/vedant/learned-registration-opti
 ## Status
 
 M6 is complete as a minimal truncated-unroll fine-tuning path.
+
+## Literature Context
+
+This design follows the practical pattern used in learned-optimizer and meta-learning work:
+
+- full higher-order unrolling is possible in principle
+- truncated unrolling is common in practice
+- first-order approximations are often used when exact higher-order gradients are too expensive or unsupported
+
+The most relevant references for this design choice are:
+
+- Andrychowicz et al. (2016)
+- Wichrowska et al. (2017)
+- Metz et al. (2019)
+- Vicol et al. (2021)
+- Vicol (2023)

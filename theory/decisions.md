@@ -19,6 +19,24 @@ This file records design choices so the project remains scientifically consisten
 - Truncated unrolling fine-tunes the learned updater on final registration similarity loss rather than teacher-velocity MSE.
 - The current M6 implementation uses a first-order unrolled approximation by detaching the raw registration gradient input to avoid unsupported second-order derivatives through the sampler stack.
 
+## Literature Note
+
+- Full higher-order backpropagation through unrolled optimization is standard in principle, but often too expensive or unstable in practice for long or large inner problems.
+- Learned-optimizer papers commonly rely on truncated backpropagation through time or first-order approximations rather than long exact higher-order unrolling.
+- This makes the current M6 choice defensible as a practical approximation, not a conceptual deviation from the literature.
+- If 3D unrolling becomes too expensive, the literature-backed alternatives are shorter truncations, first-order approximations, implicit differentiation, or ES/PES-style gradient estimators.
+
+### Relevant References
+
+- Andrychowicz et al., *Learning to learn by gradient descent by gradient descent* (NeurIPS 2016)
+- Wichrowska et al., *Learned Optimizers that Scale and Generalize* (ICML 2017)
+- Metz et al., *Understanding and correcting pathologies in the training of learned optimizers* (ICML 2019)
+- Vicol et al., *Unbiased Gradient Estimation in Unrolled Computation Graphs with Persistent Evolution Strategies* (ICML 2021)
+- Vicol, *Low-Variance Gradient Estimation in Unrolled Computation Graphs with ES-Single* (ICML 2023)
+- Maclaurin et al., *Gradient-based Hyperparameter Optimization through Reversible Learning* (ICML 2015)
+- Lorraine et al., *Optimizing Millions of Hyperparameters by Implicit Differentiation* (AISTATS 2020)
+- Nichol et al., *On First-Order Meta-Learning Algorithms* (2018)
+
 ## Open Questions
 
 - Which baseline loss should be used first: SSD, NCC, or feature-space similarity?
