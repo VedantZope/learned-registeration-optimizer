@@ -1,0 +1,6 @@
+name: exp002_imitation_smallnet
+goal: Train a small learned update net to imitate teacher updates
+status: pending
+notes:
+  - Start with a shallow local convolutional network.
+  - Use logged trajectories from the baseline or FireANTs teacher.

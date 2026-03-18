@@ -1,0 +1,6 @@
+name: exp001_baseline
+goal: Reproduce a minimal classical registration loop before learning updates
+status: pending
+notes:
+  - Keep the first baseline simple and reproducible.
+  - Match losses and scales before comparing learned updates.

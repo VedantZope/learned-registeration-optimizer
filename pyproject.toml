@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "learned-registration-optimizer"
+version = "0.1.0"
+description = "Research code for learned optimizer updates in deformable registration"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+  "numpy",
+  "torch",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest",
+  "ruff",
+]
+
+[tool.setuptools]
+packages = ["lopt"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

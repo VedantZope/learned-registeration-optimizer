@@ -1,0 +1,113 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Callable, List, Sequence
+
+import torch
+import torch.nn.functional as F
+
+from lopt.losses import ssd_loss
+from lopt.registration.state import RegistrationState
+from lopt.transforms import compose_displacements, integrate_velocity, warp_tensor
+
+
+@dataclass
+class IterationRecord:
+    scale: int
+    iteration: int
+    loss: float
+    gradient_norm: float
+    update_norm: float
+
+
+@dataclass
+class RegistrationResult:
+    displacement: torch.Tensor
+    moved: torch.Tensor
+    records: List[IterationRecord]
+
+
+def _downsample_image(image: torch.Tensor, scale: int) -> torch.Tensor:
+    if scale == 1:
+        return image
+    size = tuple(max(2, dim // scale) for dim in image.shape[2:])
+    return F.interpolate(image, size=size, mode="bilinear", align_corners=True)
+
+
+def _resize_displacement(displacement: torch.Tensor, size: Sequence[int]) -> torch.Tensor:
+    if tuple(displacement.shape[1:-1]) == tuple(size):
+        return displacement
+    dims = displacement.shape[-1]
+    if dims == 2:
+        field = displacement.permute(0, 3, 1, 2)
+        resized = F.interpolate(field, size=size, mode="bilinear", align_corners=True)
+        return resized.permute(0, 2, 3, 1)
+    if dims == 3:
+        field = displacement.permute(0, 4, 1, 2, 3)
+        resized = F.interpolate(field, size=size, mode="trilinear", align_corners=True)
+        return resized.permute(0, 2, 3, 4, 1)
+    raise ValueError(f"Unsupported displacement dimensionality {dims}")
+
+
+def gradient_descent_update(gradient: torch.Tensor, step_size: float) -> torch.Tensor:
+    """Handcrafted baseline update that will later be replaced by the learned optimizer."""
+
+    return -step_size * gradient
+
+
+def run_classical_registration(
+    fixed: torch.Tensor,
+    moving: torch.Tensor,
+    *,
+    scales: Sequence[int] = (1,),
+    iterations_per_scale: Sequence[int] = (25,),
+    step_size: float = 0.5,
+    integrator_steps: int = 4,
+    loss_fn: Callable[[torch.Tensor, torch.Tensor], torch.Tensor] = ssd_loss,
+) -> RegistrationResult:
+    """Run a minimal classical deformable registration loop from identity."""
+
+    if fixed.shape != moving.shape:
+        raise ValueError(f"Expected matching shapes, got {tuple(fixed.shape)} and {tuple(moving.shape)}")
+    if len(scales) != len(iterations_per_scale):
+        raise ValueError("Expected one iteration count per scale")
+
+    spatial_shape = fixed.shape[2:]
+    displacement = torch.zeros(
+        fixed.shape[0], *spatial_shape, len(spatial_shape), device=fixed.device, dtype=fixed.dtype
+    )
+    records: List[IterationRecord] = []
+
+    for scale, num_iterations in zip(scales, iterations_per_scale):
+        fixed_scale = _downsample_image(fixed, scale)
+        moving_scale = _downsample_image(moving, scale)
+        displacement = _resize_displacement(displacement, fixed_scale.shape[2:])
+
+        for iteration in range(num_iterations):
+            displacement = displacement.detach().requires_grad_(True)
+            moved = warp_tensor(moving_scale, displacement)
+            loss = loss_fn(fixed_scale, moved)
+            gradient = torch.autograd.grad(loss, displacement)[0]
+            velocity = gradient_descent_update(gradient, step_size)
+            increment = integrate_velocity(velocity, steps=integrator_steps)
+            displacement = compose_displacements(displacement.detach(), increment.detach())
+
+            records.append(
+                IterationRecord(
+                    scale=scale,
+                    iteration=iteration,
+                    loss=float(loss.detach().item()),
+                    gradient_norm=float(torch.linalg.vector_norm(gradient.detach()).item()),
+                    update_norm=float(torch.linalg.vector_norm(increment.detach()).item()),
+                )
+            )
+
+    displacement = _resize_displacement(displacement, spatial_shape)
+    moved = warp_tensor(moving, displacement)
+    return RegistrationResult(displacement=displacement, moved=moved, records=records)
+
+
+def learned_update_step(state: RegistrationState) -> RegistrationState:
+    """Boundary where the handcrafted update rule will be replaced later."""
+
+    return state
