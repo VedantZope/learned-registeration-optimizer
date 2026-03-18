@@ -20,6 +20,7 @@ This file records design choices so the project remains scientifically consisten
 - The current M6 implementation uses a first-order unrolled approximation by detaching the raw registration gradient input to avoid unsupported second-order derivatives through the sampler stack.
 - The repository keeps SVF/scaling-and-squaring utilities for reference and experiments, but the main optimizer-learning path is now compositive.
 - Reduced-forward-pass experiments are evaluated by composing the same learned local update multiple times per outer iteration, i.e. compositive update power.
+- M7 validation now includes real 2D OASIS slice pairs and checks both image similarity and warped-label Dice, not only toy synthetic loss.
 
 ## Literature Note
 
