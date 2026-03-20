@@ -38,3 +38,9 @@ python scripts/run_fireants_oasis_2d.py \
   --fixed-id OASIS_OAS1_0001_MR1 \
   --moving-id OASIS_OAS1_0002_MR1
 ```
+
+To force a CPU fallback, pass:
+
+```bash
+--device cpu
+```

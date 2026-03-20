@@ -90,7 +90,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--root", type=str, default=str(DEFAULT_ROOT))
     parser.add_argument("--fixed-id", type=str, default="OASIS_OAS1_0001_MR1")
     parser.add_argument("--moving-id", type=str, default="OASIS_OAS1_0002_MR1")
-    parser.add_argument("--device", type=str, default="cpu")
+    parser.add_argument("--device", type=str, default="cuda")
     parser.add_argument("--optimizer-lr", type=float, default=0.5)
     parser.add_argument("--cc-kernel-size", type=int, default=7)
     parser.add_argument("--smooth-grad-sigma", type=float, default=1.0)
@@ -103,6 +103,11 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> None:
     args = parse_args()
+    if args.device.startswith("cuda") and not torch.cuda.is_available():
+        raise RuntimeError(
+            "CUDA was requested for the FireANTs baseline, but torch.cuda.is_available() is False. "
+            "Use --device cpu if you intentionally want a CPU baseline."
+        )
     summary = run_experiment(args)
     print(json.dumps(summary, indent=2, sort_keys=True))
     if args.output is not None:
