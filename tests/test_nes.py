@@ -2,7 +2,7 @@ import torch
 from torch import nn
 
 from lopt.losses import ssd_loss
-from lopt.models import ResidualUpdateNet
+from lopt.models import ResidualUpdateNet, ScaleOnlyResidualNet
 from lopt.registration import run_powered_learned_registration
 from lopt.trainers import train_nes
 from lopt.data import make_gaussian_blob_pair
@@ -145,4 +145,54 @@ def test_nes_preserves_safe_incumbent_when_samples_are_worse() -> None:
     post_loss = ssd_loss(fixed, post_result.moved).item()
 
     assert history[0].best_reward >= history[0].reward_mean
+    assert post_loss <= pre_loss + 1e-6
+
+
+def test_scale_only_residual_net_can_be_optimized_with_nes() -> None:
+    torch.manual_seed(0)
+    fixed, moving, _ = make_gaussian_blob_pair(size=16, translation=(0.08, -0.05))
+    model = ScaleOnlyResidualNet(initial_scale=-0.05)
+
+    pre_result = run_powered_learned_registration(
+        fixed,
+        moving,
+        model=model,
+        scales=(1,),
+        iterations_per_scale=(2,),
+        update_power=4,
+        update_composition="recursive",
+        loss_fn="mse",
+    )
+    pre_loss = ssd_loss(fixed, pre_result.moved).item()
+    pre_scale = float(model.base_scale.item())
+
+    history = train_nes(
+        model,
+        fixed,
+        moving,
+        epochs=4,
+        population_size=6,
+        sigma=0.02,
+        learning_rate=0.1,
+        scales=(1,),
+        iterations_per_scale=(2,),
+        update_power=4,
+        update_composition="recursive",
+        loss_fn="mse",
+    )
+
+    post_result = run_powered_learned_registration(
+        fixed,
+        moving,
+        model=model,
+        scales=(1,),
+        iterations_per_scale=(2,),
+        update_power=4,
+        update_composition="recursive",
+        loss_fn="mse",
+    )
+    post_loss = ssd_loss(fixed, post_result.moved).item()
+
+    assert len(history) == 4
+    assert float(model.base_scale.item()) != pre_scale
     assert post_loss <= pre_loss + 1e-6

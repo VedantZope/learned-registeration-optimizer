@@ -62,3 +62,14 @@ class ResidualUpdateNet(nn.Module):
         base_update = self.base_scale * x[:, 4:6]
         residual = self.residual_scale * torch.tanh(self.residual_net(x))
         return base_update + residual
+
+
+class ScaleOnlyResidualNet(nn.Module):
+    """Scale-only version of the residual updater for low-dimensional NES diagnostics."""
+
+    def __init__(self, initial_scale: float = -0.05) -> None:
+        super().__init__()
+        self.base_scale = nn.Parameter(torch.tensor(initial_scale))
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return self.base_scale * x[:, 4:6]

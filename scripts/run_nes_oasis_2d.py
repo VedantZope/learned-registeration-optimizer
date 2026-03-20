@@ -11,7 +11,7 @@ import torch
 from torch import nn
 
 from lopt.losses import ssd_loss
-from lopt.models import ResidualUpdateNet, UpdateNet
+from lopt.models import ResidualUpdateNet, ScaleOnlyResidualNet, UpdateNet
 from lopt.registration import run_powered_learned_registration
 from lopt.trainers import train_nes
 from lopt.transforms import warp_tensor
@@ -61,6 +61,8 @@ def build_model(model_type: str, hidden_channels: int, initial_scale: float) -> 
             spatial_dims=2,
             initial_scale=initial_scale,
         )
+    if model_type == "gradient_residual_scale_only":
+        return ScaleOnlyResidualNet(initial_scale=initial_scale)
     raise ValueError(f"Unsupported model type '{model_type}'")
 
 
@@ -143,7 +145,7 @@ def run_experiment(args: argparse.Namespace) -> dict[str, Any]:
     }
     if args.model_type == "gradient_scale":
         summary["learned_scale"] = float(model.scale.item())
-    if args.model_type == "gradient_residual_conv":
+    if args.model_type in {"gradient_residual_conv", "gradient_residual_scale_only"}:
         summary["learned_base_scale"] = float(model.base_scale.item())
     return summary
 
@@ -153,7 +155,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--root", type=str, default=str(DEFAULT_ROOT))
     parser.add_argument("--fixed-id", type=str, default="OASIS_OAS1_0001_MR1")
     parser.add_argument("--moving-id", type=str, default="OASIS_OAS1_0002_MR1")
-    parser.add_argument("--model-type", choices=["gradient_scale", "conv", "gradient_residual_conv"], default="gradient_scale")
+    parser.add_argument(
+        "--model-type",
+        choices=["gradient_scale", "conv", "gradient_residual_conv", "gradient_residual_scale_only"],
+        default="gradient_scale",
+    )
     parser.add_argument("--hidden-channels", type=int, default=16)
     parser.add_argument("--initial-scale", type=float, default=-0.05)
     parser.add_argument("--loss", choices=["ssd", "mse", "ncc"], default="mse")
