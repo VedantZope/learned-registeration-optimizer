@@ -7,6 +7,7 @@ Available scripts:
 - truncated unroll fine-tuning
 - evaluation under reduced iteration schedules
 - canonical 2D OASIS NES pilot: [run_nes_oasis_2d.py](/data/vedant/learned-registration-optimizer/scripts/run_nes_oasis_2d.py)
+- FireANTs 2D OASIS baseline: [run_fireants_oasis_2d.py](/data/vedant/learned-registration-optimizer/scripts/run_fireants_oasis_2d.py)
 
 Run it with:
 
@@ -27,4 +28,13 @@ For distributed EvoTorch evaluation, also pass:
 
 ```bash
 --num-actors <N> --num-gpus-per-actor <G>
+```
+
+For the FireANTs baseline, use the FireANTs environment:
+
+```bash
+conda activate fireants_latest
+python scripts/run_fireants_oasis_2d.py \
+  --fixed-id OASIS_OAS1_0001_MR1 \
+  --moving-id OASIS_OAS1_0002_MR1
 ```

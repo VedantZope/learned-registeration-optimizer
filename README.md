@@ -62,6 +62,7 @@ cache directory inside the trainer to avoid the earlier cache-path warning.
 | N3 | Build OASIS-backed canonical evaluation | done |
 | N4 | Implement NES training | done |
 | N5 | Add multi-GPU population evaluation | done |
+| N6 | Compare against FireANTs update baselines on real data | in progress |
 
 ## Project Layout
 

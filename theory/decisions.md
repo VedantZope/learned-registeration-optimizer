@@ -24,6 +24,7 @@ This file records design choices so the project remains scientifically consisten
 - Reduced-forward-pass experiments are evaluated by composing the same learned local update multiple times per outer iteration, i.e. compositive update power.
 - M7 validation now includes real 2D OASIS slice pairs and checks both image similarity and warped-label Dice, not only toy synthetic loss.
 - The registration API now resolves named losses for `ssd`/`mse`, local `ncc`, and soft `dice`.
+- The first N6 FireANTs comparison should use FireANTs' default compositive path rather than the SVF/geodesic backend.
 
 ## Literature Note
 
