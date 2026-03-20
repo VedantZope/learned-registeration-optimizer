@@ -95,6 +95,10 @@ This rollout uses recursive self-composition by default so that powered
 compositive updates are part of the deployment rule itself rather than an
 after-the-fact evaluation trick.
 
+The first real-data canonical evaluation now uses 2D OASIS slices and checks
+both image similarity and segmentation Dice under this powered rollout, without
+depending on the earlier imitation-based prototype track.
+
 ## Constraints
 
 - The learned module should remain a learned optimizer, not a direct deformation predictor.

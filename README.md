@@ -51,7 +51,7 @@ The old prototype path is still kept because it provides useful regression tests
 | N0 | Freeze the prototype track and document the canonical powered-compositive method | in progress |
 | N1 | Implement exact recursive self-composition in the main loop | in progress |
 | N2 | Add a learned rollout path with powered updates from the start | done |
-| N3 | Build OASIS-backed canonical evaluation | pending |
+| N3 | Build OASIS-backed canonical evaluation | done |
 | N4 | Implement NES training | pending |
 | N5 | Add multi-GPU population evaluation | pending |
 
