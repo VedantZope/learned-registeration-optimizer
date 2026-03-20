@@ -11,7 +11,7 @@ import torch
 from torch import nn
 
 from lopt.losses import ssd_loss
-from lopt.models import UpdateNet
+from lopt.models import ResidualUpdateNet, UpdateNet
 from lopt.registration import run_powered_learned_registration
 from lopt.trainers import train_nes
 from lopt.transforms import warp_tensor
@@ -48,11 +48,19 @@ class GradientScaleNet(nn.Module):
         return self.scale * x[:, 4:6]
 
 
-def build_model(model_type: str) -> nn.Module:
+def build_model(model_type: str, hidden_channels: int, initial_scale: float) -> nn.Module:
     if model_type == "gradient_scale":
-        return GradientScaleNet(0.0)
+        return GradientScaleNet(initial_scale)
     if model_type == "conv":
-        return UpdateNet(in_channels=8, hidden_channels=16, out_channels=2, spatial_dims=2)
+        return UpdateNet(in_channels=8, hidden_channels=hidden_channels, out_channels=2, spatial_dims=2)
+    if model_type == "gradient_residual_conv":
+        return ResidualUpdateNet(
+            in_channels=8,
+            hidden_channels=hidden_channels,
+            out_channels=2,
+            spatial_dims=2,
+            initial_scale=initial_scale,
+        )
     raise ValueError(f"Unsupported model type '{model_type}'")
 
 
@@ -63,7 +71,7 @@ def run_experiment(args: argparse.Namespace) -> dict[str, Any]:
     fixed_seg = load_oasis_slice(root, args.fixed_id, "slice_seg4_2d.nii.gz")
     moving_seg = load_oasis_slice(root, args.moving_id, "slice_seg4_2d.nii.gz")
 
-    model = build_model(args.model_type)
+    model = build_model(args.model_type, args.hidden_channels, args.initial_scale)
 
     identity_loss = float(ssd_loss(fixed, moving).item())
     identity_dice = mean_foreground_dice(fixed_seg, moving_seg)
@@ -118,6 +126,8 @@ def run_experiment(args: argparse.Namespace) -> dict[str, Any]:
         "moving_id": args.moving_id,
         "model_type": args.model_type,
         "loss": args.loss,
+        "hidden_channels": args.hidden_channels if args.model_type in {"conv", "gradient_residual_conv"} else None,
+        "initial_scale": args.initial_scale,
         "outer_iterations": args.outer_iterations,
         "update_power": args.update_power,
         "update_composition": args.update_composition,
@@ -133,6 +143,8 @@ def run_experiment(args: argparse.Namespace) -> dict[str, Any]:
     }
     if args.model_type == "gradient_scale":
         summary["learned_scale"] = float(model.scale.item())
+    if args.model_type == "gradient_residual_conv":
+        summary["learned_base_scale"] = float(model.base_scale.item())
     return summary
 
 
@@ -141,7 +153,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--root", type=str, default=str(DEFAULT_ROOT))
     parser.add_argument("--fixed-id", type=str, default="OASIS_OAS1_0001_MR1")
     parser.add_argument("--moving-id", type=str, default="OASIS_OAS1_0002_MR1")
-    parser.add_argument("--model-type", choices=["gradient_scale", "conv"], default="gradient_scale")
+    parser.add_argument("--model-type", choices=["gradient_scale", "conv", "gradient_residual_conv"], default="gradient_scale")
+    parser.add_argument("--hidden-channels", type=int, default=16)
+    parser.add_argument("--initial-scale", type=float, default=-0.05)
     parser.add_argument("--loss", choices=["ssd", "mse", "ncc"], default="mse")
     parser.add_argument("--epochs", type=int, default=6)
     parser.add_argument("--population-size", type=int, default=8)

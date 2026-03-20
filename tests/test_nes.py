@@ -2,6 +2,7 @@ import torch
 from torch import nn
 
 from lopt.losses import ssd_loss
+from lopt.models import ResidualUpdateNet
 from lopt.registration import run_powered_learned_registration
 from lopt.trainers import train_nes
 from lopt.data import make_gaussian_blob_pair
@@ -62,3 +63,32 @@ def test_nes_improves_powered_registration_reward() -> None:
 
     assert max(record.best_reward for record in history) > history[0].reward_mean
     assert post_loss < pre_loss
+
+
+def test_residual_update_net_has_safe_gradient_aligned_initialization() -> None:
+    torch.manual_seed(0)
+    fixed, moving, _ = make_gaussian_blob_pair(size=16, translation=(0.08, -0.05))
+    model = ResidualUpdateNet(
+        in_channels=8,
+        hidden_channels=4,
+        out_channels=2,
+        spatial_dims=2,
+        initial_scale=-0.05,
+    )
+
+    result = run_powered_learned_registration(
+        fixed,
+        moving,
+        model=model,
+        scales=(1,),
+        iterations_per_scale=(2,),
+        update_power=4,
+        update_composition="recursive",
+        loss_fn="mse",
+    )
+    loss = ssd_loss(fixed, result.moved).item()
+    identity = ssd_loss(fixed, moving).item()
+
+    assert torch.allclose(model.residual_net.net[-1].weight, torch.zeros_like(model.residual_net.net[-1].weight))
+    assert torch.allclose(model.residual_net.net[-1].bias, torch.zeros_like(model.residual_net.net[-1].bias))
+    assert loss < identity
