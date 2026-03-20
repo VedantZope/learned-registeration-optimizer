@@ -8,8 +8,10 @@ This file records design choices so the project remains scientifically consisten
 - Compositive near-identity warp composition is the primary transform update path.
 - The current dense warp backend stores warps as normalized displacement fields in `grid_sample` coordinates.
 - Dense vector fields use the shape convention `[B, *spatial, dims]`.
-- Imitation learning is the first training stage.
-- ES or NES is deferred until a stable baseline and differentiable training path exist.
+- The M0-M7 imitation and unrolled-training path is retained as a prototype track, not the final training direction.
+- The current canonical method is the powered compositive rule `phi_{t+1} = phi_t o (Id + g_t)^K`.
+- The powered update should support the exact recursive self-composition style used in the lab `adam-net.py` prototype.
+- NES is now the intended primary outer-loop optimizer for the canonical track.
 - The first optimizer network should be small and convolutional.
 - Documentation should be updated when milestones, conventions, or method details change.
 - Tests should be rerun in the `lopt` environment after changes and before commits.
@@ -42,12 +44,22 @@ This file records design choices so the project remains scientifically consisten
 
 ## Open Questions
 
-- Which baseline loss should be used first: SSD, NCC, or feature-space similarity?
-- Should the first prototype be 2D for speed or 3D for fidelity?
-- How much of the current warp `phi_t` should be provided directly to the update net?
-- Should the first training target imitate the exact teacher update or a smoothed teacher velocity?
+- Which baseline loss should be used first for the canonical NES track: SSD, NCC, Dice, or a weighted combination?
+- Should the first powered-compositive NES experiments stay in 2D OASIS slices or move directly to 3D crops?
+- Should `K` be fixed to `16` from the start or swept over `{2, 4, 8, 16}` first?
+- How much optimizer state beyond `(fixed, moved, gradient)` should be given to the learned update net?
 
 ## Milestone Checklist
+
+- [ ] N0: Document the powered compositive + NES method as canonical
+- [ ] N1: Implement exact recursive self-composition in the main loop
+- [ ] N2: Add a powered-compositive learned rollout path with `K=16`
+- [ ] N3: Build OASIS-backed evaluation around the canonical path
+- [ ] N4: Implement the NES outer loop
+- [ ] N5: Add multi-GPU population evaluation
+- [ ] N6: Compare against FireANTs update baselines on real data
+
+## Prototype Milestones
 
 - [x] M0: Write formulation and initial rules
 - [x] M1: Implement transform primitives

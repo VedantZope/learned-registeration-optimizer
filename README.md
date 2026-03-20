@@ -22,6 +22,15 @@ Current implementation convention:
 - dense warps are represented as normalized displacement fields compatible with `torch.nn.functional.grid_sample`
 - the main optimizer-learning path targets FireANTs-style compositive local updates rather than SVF outputs
 
+## Current Status
+
+The repository now has two tracks:
+
+- `M0`-`M7`: prototype milestones that validated compositive learned updates through imitation, short unrolled fine-tuning, and reduced-forward-pass tests
+- `N0+`: the current canonical direction, where the learned updater is trained directly under a powered compositive rule such as `phi_{t+1} = phi_t o (Id + g_t)^16` and is intended to be optimized with NES
+
+The old prototype path is still kept because it provides useful regression tests, OASIS evaluation utilities, and sanity checks. The new powered-compositive + NES path is the intended main method going forward.
+
 ## Milestones
 
 | Milestone | Goal | Status | Evidence |
@@ -34,6 +43,17 @@ Current implementation convention:
 | M5 | Replace the update rule inside the loop | done | `lopt/registration/loop.py`, `tests/test_learned_loop.py` |
 | M6 | Fine-tune with truncated unrolling | done | `lopt/trainers/unrolled.py`, `tests/test_unrolled_finetuning.py` |
 | M7 | Reduce iteration count without losing quality | done | `tests/test_reduced_schedule.py`, `reports/M7_reduced_schedule.md` |
+
+## Canonical Next Milestones
+
+| Milestone | Goal | Status |
+| --- | --- | --- |
+| N0 | Freeze the prototype track and document the canonical powered-compositive method | in progress |
+| N1 | Implement exact recursive self-composition in the main loop | in progress |
+| N2 | Add a learned rollout path with powered updates from the start | pending |
+| N3 | Build OASIS-backed canonical evaluation | pending |
+| N4 | Implement NES training | pending |
+| N5 | Add multi-GPU population evaluation | pending |
 
 ## Project Layout
 
@@ -81,4 +101,5 @@ python -m pytest -q
 - Keep scale as an explicit part of the optimizer state.
 - Separate registration state updates from loss computation.
 - Prefer small, local convolutional update networks over large direct-prediction models.
-- Start with imitation before considering ES/NES.
+- Treat the imitation/unrolled path as a prototype validation track rather than the final training strategy.
+- Prefer the powered compositive deployment rule as the canonical method when adding new training code.

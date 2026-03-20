@@ -102,3 +102,19 @@ def test_zero_displacement_warp_is_identity_3d() -> None:
     displacement = torch.zeros(1, 4, 4, 4, 3)
     warped = warp_tensor(image, displacement)
     torch.testing.assert_close(warped, image)
+
+
+def test_recursive_composition_matches_self_composition_base_cases() -> None:
+    import torch
+
+    from lopt.registration import compose_update_recursive
+    from lopt.transforms import compose_displacements
+
+    update = torch.zeros(1, 8, 8, 2)
+    update[..., 0] = 0.02
+
+    once = compose_update_recursive(update, 1)
+    twice = compose_update_recursive(update, 2)
+
+    torch.testing.assert_close(once, update)
+    torch.testing.assert_close(twice, compose_displacements(update, update))

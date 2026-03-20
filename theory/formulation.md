@@ -38,6 +38,25 @@ The preferred update rule is a compositive near-identity step:
 In code, this is represented by direct composition of dense displacement-style
 increments with the current warp.
 
+## Current Canonical Direction
+
+The prototype milestones in this repository validated compositive learned
+updates with imitation and short unrolled fine-tuning. The current main
+research direction is now the powered compositive update used in the lab
+prototype:
+
+`phi_{t+1} = phi_t o (Id + g_t)^(K)`
+
+where:
+
+- `g_t = f_theta(F, M o phi_t, grad_phi C(F, M o phi_t), phi_t, scale, t)`
+- `K` is a fixed recursive composition depth such as `16`
+- `(Id + g_t)^(K)` means repeated self-composition of the same local update
+
+This is not the SVF exponential-map formulation. It is a direct compositive
+update whose magnitude is amplified by recursive self-composition before being
+composed into the running warp.
+
 ## Representation Convention
 
 For the current implementation:
@@ -53,11 +72,20 @@ that gets composed into the current warp.
 
 ## Training Stages
 
+### Prototype Track
+
 1. Classical baseline with a fixed handcrafted update rule
 2. Teacher trajectory logging
 3. Imitation learning for `f_theta`
 4. Truncated unrolled fine-tuning on final registration objectives
-5. Optional ES or NES only after a stable differentiable setup exists
+5. Reduced-forward-pass evaluation by repeated composition
+
+### Canonical Track
+
+1. Implement the powered compositive rule directly in the main loop
+2. Train the learned updater under the same powered deployment rule
+3. Optimize network parameters with NES rather than long-horizon unrolling
+4. Scale population evaluation across multiple GPUs
 
 ## Constraints
 

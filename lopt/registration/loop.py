@@ -54,6 +54,23 @@ def compose_update_power(update: torch.Tensor, power: int) -> torch.Tensor:
     return composed
 
 
+def compose_update_recursive(update: torch.Tensor, steps: int) -> torch.Tensor:
+    """Recursively self-compose a local update as in the adam-net prototype.
+
+    This mirrors the current lab direction where a learned local update is
+    amplified by recursive composition before it is composed into the running
+    warp. For `steps == 1`, this returns the original update. For larger values
+    it repeatedly squares the current near-identity update.
+    """
+
+    if steps < 1:
+        raise ValueError("steps must be at least 1")
+    if steps == 1:
+        return update
+    previous = compose_update_recursive(update, steps - 1)
+    return compose_displacements(previous, previous)
+
+
 def build_learned_update_inputs(
     *,
     fixed: torch.Tensor,
@@ -171,6 +188,7 @@ def run_classical_registration(
     step_size: float = 0.5,
     integrator_steps: int = 4,
     update_power: int = 1,
+    update_composition: str = "power",
     loss_fn: Callable[[torch.Tensor, torch.Tensor], torch.Tensor] = ssd_loss,
     update_rule: Optional[UpdateRule] = None,
     log_trajectory: bool = False,
@@ -183,6 +201,8 @@ def run_classical_registration(
     if len(scales) != len(iterations_per_scale):
         raise ValueError("Expected one iteration count per scale")
     del integrator_steps
+    if update_composition not in {"power", "recursive"}:
+        raise ValueError("update_composition must be one of {'power', 'recursive'}")
 
     spatial_shape = fixed.shape[2:]
     displacement = torch.zeros(
@@ -224,7 +244,10 @@ def run_classical_registration(
                         loss=float(loss.detach().item()),
                     )
                 )
-            powered_update = compose_update_power(update.detach(), update_power)
+            if update_composition == "power":
+                powered_update = compose_update_power(update.detach(), update_power)
+            else:
+                powered_update = compose_update_recursive(update.detach(), update_power)
             displacement = compose_displacements(displacement.detach(), powered_update)
 
             records.append(
@@ -253,6 +276,7 @@ def run_unrolled_learned_registration(
     iterations_per_scale: Sequence[int] = (6,),
     integrator_steps: int = 3,
     update_power: int = 1,
+    update_composition: str = "power",
     loss_fn: Callable[[torch.Tensor, torch.Tensor], torch.Tensor] = ssd_loss,
 ) -> tuple[torch.Tensor, RegistrationResult]:
     """Run a differentiable learned-update compositive rollout for fine-tuning."""
@@ -262,6 +286,8 @@ def run_unrolled_learned_registration(
     if len(scales) != len(iterations_per_scale):
         raise ValueError("Expected one iteration count per scale")
     del integrator_steps
+    if update_composition not in {"power", "recursive"}:
+        raise ValueError("update_composition must be one of {'power', 'recursive'}")
 
     spatial_shape = fixed.shape[2:]
     displacement = torch.zeros(
@@ -293,7 +319,10 @@ def run_unrolled_learned_registration(
                 iteration=iteration,
             )
             update = model(model_inputs).permute(0, 2, 3, 1)
-            powered_update = compose_update_power(update, update_power)
+            if update_composition == "power":
+                powered_update = compose_update_power(update, update_power)
+            else:
+                powered_update = compose_update_recursive(update, update_power)
             displacement = compose_displacements(displacement, powered_update)
 
             records.append(
