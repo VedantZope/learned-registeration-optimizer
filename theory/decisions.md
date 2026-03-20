@@ -11,7 +11,7 @@ This file records design choices so the project remains scientifically consisten
 - The M0-M7 imitation and unrolled-training path is retained as a prototype track, not the final training direction.
 - The current canonical method is the powered compositive rule `phi_{t+1} = phi_t o (Id + g_t)^K`.
 - The powered update should support the exact recursive self-composition style used in the lab `adam-net.py` prototype.
-- NES is now the intended primary outer-loop optimizer for the canonical track.
+- EvoTorch `NEProblem + SNES` is now the default NES implementation for the canonical track.
 - The first optimizer network should be small and convolutional.
 - Documentation should be updated when milestones, conventions, or method details change.
 - Tests should be rerun in the `lopt` environment after changes and before commits.

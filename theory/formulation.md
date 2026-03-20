@@ -103,6 +103,9 @@ The repository now also includes a first minimal NES trainer for this path in:
 
 - [nes.py](/data/vedant/learned-registration-optimizer/lopt/trainers/nes.py)
 
+The current implementation uses EvoTorch's `NEProblem` and `SNES` abstractions
+instead of a repo-local NES optimizer loop.
+
 ## Constraints
 
 - The learned module should remain a learned optimizer, not a direct deformation predictor.

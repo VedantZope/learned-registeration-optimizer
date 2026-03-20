@@ -12,4 +12,5 @@ dependencies:
   - pytest
   - ruff
   - pip:
+      - evotorch
       - -e . --no-deps

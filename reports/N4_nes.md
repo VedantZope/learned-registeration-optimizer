@@ -9,13 +9,18 @@ Implement the first NES outer loop for the canonical powered compositive path.
 - [nes.py](/data/vedant/learned-registration-optimizer/lopt/trainers/nes.py)
 - [test_nes.py](/data/vedant/learned-registration-optimizer/tests/test_nes.py)
 
-The current trainer:
+The current trainer is now built on EvoTorch:
 
-- flattens model parameters into a single vector
-- samples Gaussian perturbations, with antithetic sampling enabled by default
-- evaluates each perturbation through the canonical powered registration path
-- uses normalized rewards to estimate the parameter update
-- restores the best-performing parameter vector seen during training
+- `evotorch.neuroevolution.NEProblem`
+- `evotorch.algorithms.SNES`
+
+The trainer:
+
+- wraps the canonical powered registration rollout in an EvoTorch
+  `network_eval_func`
+- seeds the SNES center from the current PyTorch model parameters
+- optimizes reward defined as negative final registration loss
+- restores the best network found by EvoTorch back into the provided model
 
 ## Pilot Results
 
@@ -38,8 +43,9 @@ Single-pair OASIS pilot:
 - post-training loss: `0.0069976836`
 - learned scale: `-2.0240355`
 
-These are only pilot numbers, but they confirm that the NES loop can improve
-the canonical powered rollout reward on both synthetic and real 2D slice data.
+These are only pilot numbers, but they confirm that the EvoTorch-based SNES
+loop can improve the canonical powered rollout reward on both synthetic and
+real 2D slice data.
 
 ## Status
 

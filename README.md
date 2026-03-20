@@ -32,6 +32,8 @@ The repository now has two tracks:
 
 The old prototype path is still kept because it provides useful regression tests, OASIS evaluation utilities, and sanity checks. The new powered-compositive + NES path is the intended main method going forward.
 
+The current NES implementation uses EvoTorch's `NEProblem` and `SNES` APIs.
+
 ## Milestones
 
 | Milestone | Goal | Status | Evidence |
