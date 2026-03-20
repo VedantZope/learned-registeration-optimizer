@@ -53,7 +53,7 @@ The old prototype path is still kept because it provides useful regression tests
 | N1 | Implement exact recursive self-composition in the main loop | in progress |
 | N2 | Add a learned rollout path with powered updates from the start | done |
 | N3 | Build OASIS-backed canonical evaluation | done |
-| N4 | Implement NES training | pending |
+| N4 | Implement NES training | done |
 | N5 | Add multi-GPU population evaluation | pending |
 
 ## Project Layout

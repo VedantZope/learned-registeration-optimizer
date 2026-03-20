@@ -99,6 +99,10 @@ The first real-data canonical evaluation now uses 2D OASIS slices and checks
 both image similarity and segmentation Dice under this powered rollout, without
 depending on the earlier imitation-based prototype track.
 
+The repository now also includes a first minimal NES trainer for this path in:
+
+- [nes.py](/data/vedant/learned-registration-optimizer/lopt/trainers/nes.py)
+
 ## Constraints
 
 - The learned module should remain a learned optimizer, not a direct deformation predictor.

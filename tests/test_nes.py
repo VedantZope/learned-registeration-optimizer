@@ -1,0 +1,64 @@
+import torch
+from torch import nn
+
+from lopt.losses import ssd_loss
+from lopt.registration import run_powered_learned_registration
+from lopt.trainers import train_nes
+from lopt.data import make_gaussian_blob_pair
+
+
+class GradientScaleNet(nn.Module):
+    def __init__(self, initial_scale: float = 0.0) -> None:
+        super().__init__()
+        self.scale = nn.Parameter(torch.tensor(initial_scale))
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return self.scale * x[:, 4:6]
+
+
+def test_nes_improves_powered_registration_reward() -> None:
+    torch.manual_seed(0)
+    fixed, moving, _ = make_gaussian_blob_pair(size=16, translation=(0.08, -0.05))
+    model = GradientScaleNet(initial_scale=0.0)
+
+    pre_result = run_powered_learned_registration(
+        fixed,
+        moving,
+        model=model,
+        scales=(1,),
+        iterations_per_scale=(2,),
+        update_power=4,
+        update_composition="recursive",
+        loss_fn="mse",
+    )
+    pre_loss = ssd_loss(fixed, pre_result.moved).item()
+
+    history = train_nes(
+        model,
+        fixed,
+        moving,
+        epochs=8,
+        population_size=8,
+        sigma=0.1,
+        learning_rate=0.2,
+        scales=(1,),
+        iterations_per_scale=(2,),
+        update_power=4,
+        update_composition="recursive",
+        loss_fn="mse",
+    )
+
+    post_result = run_powered_learned_registration(
+        fixed,
+        moving,
+        model=model,
+        scales=(1,),
+        iterations_per_scale=(2,),
+        update_power=4,
+        update_composition="recursive",
+        loss_fn="mse",
+    )
+    post_loss = ssd_loss(fixed, post_result.moved).item()
+
+    assert max(record.best_reward for record in history) > history[0].reward_mean
+    assert post_loss < pre_loss
