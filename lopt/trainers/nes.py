@@ -1,7 +1,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import os
+from pathlib import Path
 from typing import List, Sequence
+import warnings
 
 import torch
 from torch import nn
@@ -9,6 +12,17 @@ from torch.nn.utils import parameters_to_vector
 
 from lopt.losses import get_loss_fn
 from lopt.registration import run_powered_learned_registration
+
+# EvoTorch pulls in matplotlib on import; force a writable cache dir first.
+_mplconfigdir = Path("/tmp/matplotlib-lopt")
+_mplconfigdir.mkdir(parents=True, exist_ok=True)
+os.environ.setdefault("MPLCONFIGDIR", str(_mplconfigdir))
+try:  # pragma: no cover - optional dependency surface
+    from pyparsing.exceptions import PyparsingDeprecationWarning
+
+    warnings.filterwarnings("ignore", category=PyparsingDeprecationWarning)
+except Exception:
+    pass
 
 try:
     from evotorch.algorithms import SNES

@@ -36,6 +36,8 @@ The canonical NES implementation now uses EvoTorch's `SNES` rather than a
 repo-local hand-rolled optimizer.
 
 The current NES implementation uses EvoTorch's `NEProblem` and `SNES` APIs.
+The EvoTorch import path is configured to use a writable `/tmp` matplotlib
+cache directory inside the trainer to avoid the earlier cache-path warning.
 
 ## Milestones
 
