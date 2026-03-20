@@ -8,7 +8,7 @@ import torch
 import torch.nn.functional as F
 
 from lopt.data import TrajectorySample, save_trajectory
-from lopt.losses import ssd_loss
+from lopt.losses import get_loss_fn, ssd_loss
 from lopt.registration.state import RegistrationState
 from lopt.transforms import compose_displacements, warp_tensor
 
@@ -219,7 +219,7 @@ def run_classical_registration(
     integrator_steps: int = 4,
     update_power: int = 1,
     update_composition: str = "power",
-    loss_fn: Callable[[torch.Tensor, torch.Tensor], torch.Tensor] = ssd_loss,
+    loss_fn: str | Callable[[torch.Tensor, torch.Tensor], torch.Tensor] = ssd_loss,
     update_rule: Optional[UpdateRule] = None,
     log_trajectory: bool = False,
     trajectory_path: Optional[str | Path] = None,
@@ -233,6 +233,8 @@ def run_classical_registration(
     del integrator_steps
     if update_composition not in {"power", "recursive"}:
         raise ValueError("update_composition must be one of {'power', 'recursive'}")
+    if isinstance(loss_fn, str):
+        loss_fn = get_loss_fn(loss_fn)
 
     spatial_shape = fixed.shape[2:]
     displacement = torch.zeros(
@@ -307,7 +309,7 @@ def run_unrolled_learned_registration(
     integrator_steps: int = 3,
     update_power: int = 1,
     update_composition: str = "power",
-    loss_fn: Callable[[torch.Tensor, torch.Tensor], torch.Tensor] = ssd_loss,
+    loss_fn: str | Callable[[torch.Tensor, torch.Tensor], torch.Tensor] = ssd_loss,
 ) -> tuple[torch.Tensor, RegistrationResult]:
     """Run a differentiable learned-update compositive rollout for fine-tuning."""
 
@@ -318,6 +320,8 @@ def run_unrolled_learned_registration(
     del integrator_steps
     if update_composition not in {"power", "recursive"}:
         raise ValueError("update_composition must be one of {'power', 'recursive'}")
+    if isinstance(loss_fn, str):
+        loss_fn = get_loss_fn(loss_fn)
 
     spatial_shape = fixed.shape[2:]
     displacement = torch.zeros(

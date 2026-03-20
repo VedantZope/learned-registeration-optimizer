@@ -23,6 +23,7 @@ This file records design choices so the project remains scientifically consisten
 - The repository keeps SVF/scaling-and-squaring utilities for reference and experiments, but the main optimizer-learning path is now compositive.
 - Reduced-forward-pass experiments are evaluated by composing the same learned local update multiple times per outer iteration, i.e. compositive update power.
 - M7 validation now includes real 2D OASIS slice pairs and checks both image similarity and warped-label Dice, not only toy synthetic loss.
+- The registration API now resolves named losses for `ssd`/`mse`, local `ncc`, and soft `dice`.
 
 ## Literature Note
 

@@ -105,3 +105,4 @@ depending on the earlier imitation-based prototype track.
 - The update rule should be scale-aware and history-aware.
 - The method should support strong update regularization.
 - The baseline and learned systems should be compared under matched data and losses.
+- The registration loop should support multiple loss surfaces, including `ssd`/`mse`, `ncc`, and `dice`.

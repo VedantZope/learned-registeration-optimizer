@@ -72,3 +72,16 @@ def test_classical_registration_can_log_teacher_trajectory(tmp_path) -> None:
     assert "samples" in payload
     assert len(payload["samples"]) == 5
     assert "update" in payload["samples"][0]
+
+
+def test_classical_registration_accepts_named_loss_function() -> None:
+    fixed, moving, _ = make_gaussian_blob_pair(size=16, translation=(0.08, -0.05))
+    result = run_classical_registration(
+        fixed,
+        moving,
+        scales=(1,),
+        iterations_per_scale=(3,),
+        step_size=0.5,
+        loss_fn="ncc",
+    )
+    assert len(result.records) == 3

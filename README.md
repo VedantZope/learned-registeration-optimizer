@@ -21,6 +21,7 @@ Current implementation convention:
 - vector fields are stored as `[B, *spatial, dims]`
 - dense warps are represented as normalized displacement fields compatible with `torch.nn.functional.grid_sample`
 - the main optimizer-learning path targets FireANTs-style compositive local updates rather than SVF outputs
+- supported similarity/evaluation losses now include `ssd`/`mse`, local `ncc`, and soft `dice`
 
 ## Current Status
 
