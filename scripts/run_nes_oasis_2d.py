@@ -4,6 +4,8 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+
+import matplotlib.pyplot as plt
 from lopt.experiments import DEFAULT_ROOT, run_nes_oasis_experiment
 
 
@@ -29,8 +31,32 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--update-composition", choices=["power", "recursive"], default="recursive")
     parser.add_argument("--num-actors", type=int, default=None)
     parser.add_argument("--num-gpus-per-actor", type=float, default=None)
+    parser.add_argument("--preserve-incumbent", action=argparse.BooleanOptionalAction, default=True)
+    parser.add_argument("--record-trajectory", action="store_true")
+    parser.add_argument("--plot-path", type=str, default=None)
     parser.add_argument("--output", type=str, default=None)
     return parser.parse_args()
+
+
+def write_trajectory_plot(summary: dict, plot_path: Path) -> None:
+    epoch_trace = summary.get("epoch_trace", [])
+    if not epoch_trace:
+        raise ValueError("No epoch trace found. Run with --record-trajectory to generate a plot.")
+    epochs = [entry["epoch"] for entry in epoch_trace]
+    losses = [entry["loss"] for entry in epoch_trace]
+    dices = [entry["dice"] for entry in epoch_trace]
+
+    fig, axes = plt.subplots(2, 1, figsize=(7, 6), sharex=True)
+    axes[0].plot(epochs, losses, marker="o")
+    axes[0].set_ylabel("Loss")
+    axes[0].set_title("NES Trajectory")
+    axes[1].plot(epochs, dices, marker="o")
+    axes[1].set_ylabel("Dice")
+    axes[1].set_xlabel("Epoch")
+    fig.tight_layout()
+    plot_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(plot_path, dpi=150)
+    plt.close(fig)
 
 
 def main() -> None:
@@ -52,10 +78,14 @@ def main() -> None:
         update_composition=args.update_composition,
         num_actors=args.num_actors,
         num_gpus_per_actor=args.num_gpus_per_actor,
+        preserve_incumbent=args.preserve_incumbent,
+        record_trajectory=args.record_trajectory,
     )
     print(json.dumps(summary, indent=2, sort_keys=True))
     if args.output is not None:
         Path(args.output).write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n")
+    if args.plot_path is not None:
+        write_trajectory_plot(summary, Path(args.plot_path))
 
 
 if __name__ == "__main__":

@@ -39,14 +39,22 @@ class NESEpochRecord:
     reward_mean: float
     reward_std: float
     best_reward: float
+    selected_reward: float
+    selected_vector: torch.Tensor | None = None
 
 
 def _copy_model_state(target: nn.Module, source: nn.Module) -> None:
     target.load_state_dict(source.state_dict())
 
 
-def _load_parameter_vector(model: nn.Module, vector: torch.Tensor) -> None:
-    vector_to_parameters(vector.to(next(model.parameters()).device), model.parameters())
+def _trainable_parameters(model: nn.Module) -> list[nn.Parameter]:
+    return [param for param in model.parameters() if param.requires_grad]
+
+
+def _load_parameter_vector(parameters: Sequence[nn.Parameter], vector: torch.Tensor) -> None:
+    if not parameters:
+        return
+    vector_to_parameters(vector.to(parameters[0].device), parameters)
 
 
 def train_nes(
@@ -67,6 +75,8 @@ def train_nes(
     device: torch.device | str = "cpu",
     num_actors: int | None = None,
     num_gpus_per_actor: float | int | None = None,
+    preserve_incumbent: bool = True,
+    record_trajectory: bool = False,
 ) -> List[NESEpochRecord]:
     """Train model parameters with EvoTorch SNES on the canonical path."""
 
@@ -75,6 +85,9 @@ def train_nes(
     fixed = fixed.to(device)
     moving = moving.to(device)
     reward_loss_fn = get_loss_fn(loss_fn)
+    trainable_parameters = _trainable_parameters(model)
+    if not trainable_parameters:
+        raise ValueError("train_nes requires at least one trainable parameter.")
 
     def evaluate_network(network: nn.Module) -> torch.Tensor:
         result = run_powered_learned_registration(
@@ -90,7 +103,7 @@ def train_nes(
         final_loss = reward_loss_fn(fixed, result.moved)
         return -final_loss
 
-    center_init = parameters_to_vector(model.parameters()).detach().cpu()
+    center_init = parameters_to_vector(trainable_parameters).detach().cpu()
     incumbent_reward = float(evaluate_network(model).item())
     problem = NEProblem(
         "max",
@@ -112,20 +125,32 @@ def train_nes(
     history: List[NESEpochRecord] = []
     best_reward = incumbent_reward
     best_vector = center_init.clone()
+    selected_vector = center_init.clone()
     for epoch in range(epochs):
         searcher.step()
         sampled_best_reward = float(searcher.status["best_eval"])
         if sampled_best_reward > best_reward:
             best_reward = sampled_best_reward
             best_vector = searcher.status["best"].values.detach().cpu().clone()
+        center_vector = searcher.status["center"].detach().cpu().clone()
+        if preserve_incumbent:
+            selected_vector = best_vector.clone()
+            selected_reward = best_reward
+        else:
+            selected_vector = center_vector
+            selected_network = problem.parameterize_net(selected_vector)
+            selected_reward = float(evaluate_network(selected_network).item())
         history.append(
             NESEpochRecord(
                 epoch=epoch,
                 reward_mean=float(searcher.status["mean_eval"]),
                 reward_std=float(torch.as_tensor(searcher.status["stdev"]).mean().item()),
                 best_reward=best_reward,
+                selected_reward=selected_reward,
+                selected_vector=selected_vector.clone() if record_trajectory else None,
             )
         )
 
-    _load_parameter_vector(model, best_vector)
+    final_vector = best_vector if preserve_incumbent else selected_vector
+    _load_parameter_vector(trainable_parameters, final_vector)
     return history

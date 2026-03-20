@@ -196,3 +196,32 @@ def test_scale_only_residual_net_can_be_optimized_with_nes() -> None:
     assert len(history) == 4
     assert float(model.base_scale.item()) != pre_scale
     assert post_loss <= pre_loss + 1e-6
+
+
+def test_nes_can_follow_search_trajectory_without_incumbent_preservation() -> None:
+    torch.manual_seed(0)
+    fixed, moving, _ = make_gaussian_blob_pair(size=16, translation=(0.08, -0.05))
+    model = ScaleOnlyResidualNet(initial_scale=-0.05)
+
+    history = train_nes(
+        model,
+        fixed,
+        moving,
+        epochs=3,
+        population_size=4,
+        sigma=0.01,
+        learning_rate=0.1,
+        scales=(1,),
+        iterations_per_scale=(2,),
+        update_power=4,
+        update_composition="recursive",
+        loss_fn="mse",
+        preserve_incumbent=False,
+        record_trajectory=True,
+    )
+
+    assert len(history) == 3
+    assert all(record.selected_vector is not None for record in history)
+    last_scale = float(model.base_scale.item())
+    last_record_scale = float(history[-1].selected_vector[0].item())
+    assert abs(last_scale - last_record_scale) < 1e-6
