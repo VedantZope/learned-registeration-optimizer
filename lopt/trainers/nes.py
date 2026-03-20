@@ -8,7 +8,7 @@ import warnings
 
 import torch
 from torch import nn
-from torch.nn.utils import parameters_to_vector
+from torch.nn.utils import parameters_to_vector, vector_to_parameters
 
 from lopt.losses import get_loss_fn
 from lopt.registration import run_powered_learned_registration
@@ -43,6 +43,10 @@ class NESEpochRecord:
 
 def _copy_model_state(target: nn.Module, source: nn.Module) -> None:
     target.load_state_dict(source.state_dict())
+
+
+def _load_parameter_vector(model: nn.Module, vector: torch.Tensor) -> None:
+    vector_to_parameters(vector.to(next(model.parameters()).device), model.parameters())
 
 
 def train_nes(
@@ -87,6 +91,7 @@ def train_nes(
         return -final_loss
 
     center_init = parameters_to_vector(model.parameters()).detach().cpu()
+    incumbent_reward = float(evaluate_network(model).item())
     problem = NEProblem(
         "max",
         model.cpu(),
@@ -105,18 +110,22 @@ def train_nes(
     )
 
     history: List[NESEpochRecord] = []
+    best_reward = incumbent_reward
+    best_vector = center_init.clone()
     for epoch in range(epochs):
         searcher.step()
+        sampled_best_reward = float(searcher.status["best_eval"])
+        if sampled_best_reward > best_reward:
+            best_reward = sampled_best_reward
+            best_vector = searcher.status["best"].values.detach().cpu().clone()
         history.append(
             NESEpochRecord(
                 epoch=epoch,
                 reward_mean=float(searcher.status["mean_eval"]),
                 reward_std=float(torch.as_tensor(searcher.status["stdev"]).mean().item()),
-                best_reward=float(searcher.status["best_eval"]),
+                best_reward=best_reward,
             )
         )
 
-    best_solution = searcher.status["best"]
-    best_network = problem.parameterize_net(best_solution.values)
-    _copy_model_state(model, best_network)
+    _load_parameter_vector(model, best_vector)
     return history

@@ -92,3 +92,57 @@ def test_residual_update_net_has_safe_gradient_aligned_initialization() -> None:
     assert torch.allclose(model.residual_net.net[-1].weight, torch.zeros_like(model.residual_net.net[-1].weight))
     assert torch.allclose(model.residual_net.net[-1].bias, torch.zeros_like(model.residual_net.net[-1].bias))
     assert loss < identity
+
+
+def test_nes_preserves_safe_incumbent_when_samples_are_worse() -> None:
+    torch.manual_seed(0)
+    fixed, moving, _ = make_gaussian_blob_pair(size=16, translation=(0.08, -0.05))
+    model = ResidualUpdateNet(
+        in_channels=8,
+        hidden_channels=4,
+        out_channels=2,
+        spatial_dims=2,
+        initial_scale=-0.05,
+    )
+
+    pre_result = run_powered_learned_registration(
+        fixed,
+        moving,
+        model=model,
+        scales=(1,),
+        iterations_per_scale=(2,),
+        update_power=16,
+        update_composition="recursive",
+        loss_fn="mse",
+    )
+    pre_loss = ssd_loss(fixed, pre_result.moved).item()
+
+    history = train_nes(
+        model,
+        fixed,
+        moving,
+        epochs=2,
+        population_size=4,
+        sigma=0.5,
+        learning_rate=0.1,
+        scales=(1,),
+        iterations_per_scale=(2,),
+        update_power=16,
+        update_composition="recursive",
+        loss_fn="mse",
+    )
+
+    post_result = run_powered_learned_registration(
+        fixed,
+        moving,
+        model=model,
+        scales=(1,),
+        iterations_per_scale=(2,),
+        update_power=16,
+        update_composition="recursive",
+        loss_fn="mse",
+    )
+    post_loss = ssd_loss(fixed, post_result.moved).item()
+
+    assert history[0].best_reward >= history[0].reward_mean
+    assert post_loss <= pre_loss + 1e-6
