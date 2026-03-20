@@ -22,32 +22,35 @@ The script:
 These map directly to EvoTorch's distributed evaluation controls on
 `NEProblem`.
 
-## Smoke-Test Result
+## Distributed Pilot Result
 
-Local single-process smoke test:
+First successful distributed pilot:
 
 - pair: `OASIS_OAS1_0001_MR1 <- OASIS_OAS1_0002_MR1`
 - model type: `gradient_scale`
 - loss: `mse`
-- epochs: `2`
-- population size: `4`
+- epochs: `6`
+- population size: `8`
 - `update_power=16`, `update_composition="recursive"`
+- `num_actors=4`
+- `num_gpus_per_actor=1`
 
 Result:
 
 - identity loss: `0.0089062555`
 - pre-training loss: `0.0089062518`
-- post-training loss: `0.0030421892`
+- post-training loss: `0.0029502779`
 - identity Dice: `0.4975073151`
 - pre-training Dice: `0.4975073151`
-- post-training Dice: `0.7051995248`
-- learned scale: `-0.0347895`
+- post-training Dice: `0.7097436190`
+- learned scale: `-0.0486337`
+- reward means:
+  - `[-0.009839, -0.013728, -0.008896, -0.009921, -0.008134, -0.005456]`
 
-This does not complete N5 as a distributed validation milestone, but it does
-establish the runnable path we will use for the first actual multi-GPU pilot.
+This completes N5 as the first successful multi-GPU validation of the canonical
+2D OASIS NES path.
 
 ## Status
 
-N5 now has a working experiment entrypoint and launch surface. The next step is
-to run it with nontrivial `num_actors` / `num_gpus_per_actor` settings on the
-available GPUs.
+N5 is complete. The next step is N6: compare the learned powered-update path
+against FireANTs update baselines on real data.

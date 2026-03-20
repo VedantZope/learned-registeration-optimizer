@@ -159,7 +159,7 @@ def make_learned_update_rule(model: torch.nn.Module) -> UpdateRule:
         gradient: torch.Tensor,
         scale: int,
         iteration: int,
-    ) -> torch.Tensor:
+        ) -> torch.Tensor:
         model_inputs = build_learned_update_inputs(
             fixed=fixed,
             moved=moved,
@@ -168,13 +168,17 @@ def make_learned_update_rule(model: torch.nn.Module) -> UpdateRule:
             scale=scale,
             iteration=iteration,
         )
+        try:
+            model_device = next(model.parameters()).device
+        except StopIteration:
+            model_device = model_inputs.device
         model_was_training = model.training
         model.eval()
         with torch.no_grad():
-            prediction = model(model_inputs)
+            prediction = model(model_inputs.to(model_device))
         if model_was_training:
             model.train()
-        return prediction.permute(0, 2, 3, 1)
+        return prediction.permute(0, 2, 3, 1).to(transform.device)
 
     return rule
 

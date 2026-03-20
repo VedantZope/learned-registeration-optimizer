@@ -57,7 +57,7 @@ This file records design choices so the project remains scientifically consisten
 - [x] N2: Add a powered-compositive learned rollout path with `K=16`
 - [x] N3: Build OASIS-backed evaluation around the canonical path
 - [x] N4: Implement the NES outer loop
-- [ ] N5: Add multi-GPU population evaluation
+- [x] N5: Add multi-GPU population evaluation
 - [ ] N6: Compare against FireANTs update baselines on real data
 
 ## Prototype Milestones

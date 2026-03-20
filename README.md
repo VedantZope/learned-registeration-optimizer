@@ -61,7 +61,7 @@ cache directory inside the trainer to avoid the earlier cache-path warning.
 | N2 | Add a learned rollout path with powered updates from the start | done |
 | N3 | Build OASIS-backed canonical evaluation | done |
 | N4 | Implement NES training | done |
-| N5 | Add multi-GPU population evaluation | in progress |
+| N5 | Add multi-GPU population evaluation | done |
 
 ## Project Layout
 
