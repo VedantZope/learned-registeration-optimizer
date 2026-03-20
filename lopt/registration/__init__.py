@@ -9,6 +9,7 @@ from lopt.registration.loop import (
     make_handcrafted_update_rule,
     make_learned_update_rule,
     run_classical_registration,
+    run_powered_learned_registration,
     run_unrolled_learned_registration,
 )
 from lopt.registration.state import RegistrationState
@@ -23,5 +24,6 @@ __all__ = [
     "make_handcrafted_update_rule",
     "make_learned_update_rule",
     "run_classical_registration",
+    "run_powered_learned_registration",
     "run_unrolled_learned_registration",
 ]

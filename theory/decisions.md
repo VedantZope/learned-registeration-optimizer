@@ -53,7 +53,7 @@ This file records design choices so the project remains scientifically consisten
 
 - [ ] N0: Document the powered compositive + NES method as canonical
 - [ ] N1: Implement exact recursive self-composition in the main loop
-- [ ] N2: Add a powered-compositive learned rollout path with `K=16`
+- [x] N2: Add a powered-compositive learned rollout path with `K=16`
 - [ ] N3: Build OASIS-backed evaluation around the canonical path
 - [ ] N4: Implement the NES outer loop
 - [ ] N5: Add multi-GPU population evaluation

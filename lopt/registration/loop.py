@@ -179,6 +179,36 @@ def make_learned_update_rule(model: torch.nn.Module) -> UpdateRule:
     return rule
 
 
+def run_powered_learned_registration(
+    fixed: torch.Tensor,
+    moving: torch.Tensor,
+    *,
+    model: torch.nn.Module,
+    scales: Sequence[int] = (1,),
+    iterations_per_scale: Sequence[int] = (6,),
+    update_power: int = 16,
+    update_composition: str = "recursive",
+    loss_fn: Callable[[torch.Tensor, torch.Tensor], torch.Tensor] = ssd_loss,
+) -> RegistrationResult:
+    """Canonical learned registration path using powered compositive updates.
+
+    This is the main N-track deployment rule:
+    `phi_{t+1} = phi_t o (Id + g_t)^K`
+    where the network predicts `g_t` from the current registration state.
+    """
+
+    return run_classical_registration(
+        fixed,
+        moving,
+        scales=scales,
+        iterations_per_scale=iterations_per_scale,
+        update_rule=make_learned_update_rule(model),
+        update_power=update_power,
+        update_composition=update_composition,
+        loss_fn=loss_fn,
+    )
+
+
 def run_classical_registration(
     fixed: torch.Tensor,
     moving: torch.Tensor,

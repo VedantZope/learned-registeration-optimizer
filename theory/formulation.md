@@ -87,6 +87,14 @@ that gets composed into the current warp.
 3. Optimize network parameters with NES rather than long-horizon unrolling
 4. Scale population evaluation across multiple GPUs
 
+The repository now exposes a canonical learned rollout entrypoint for this path:
+
+- [run_powered_learned_registration](/data/vedant/learned-registration-optimizer/lopt/registration/loop.py)
+
+This rollout uses recursive self-composition by default so that powered
+compositive updates are part of the deployment rule itself rather than an
+after-the-fact evaluation trick.
+
 ## Constraints
 
 - The learned module should remain a learned optimizer, not a direct deformation predictor.
