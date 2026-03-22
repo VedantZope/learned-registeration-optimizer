@@ -1,5 +1,5 @@
-"""Experiment helpers for OASIS NES runs."""
+"""Active experiment helpers for the FireANTs-based path."""
 
-from lopt.experiments.oasis_nes import DEFAULT_ROOT, run_nes_oasis_experiment
+from lopt.experiments.fireants_nes import DEFAULT_FIREANTS_REPO, DEFAULT_ROOT, run_fireants_nes_experiment
 
-__all__ = ["DEFAULT_ROOT", "run_nes_oasis_experiment"]
+__all__ = ["DEFAULT_ROOT", "DEFAULT_FIREANTS_REPO", "run_fireants_nes_experiment"]

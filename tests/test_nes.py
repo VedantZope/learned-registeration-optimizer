@@ -1,8 +1,12 @@
+import pickle
+from pathlib import Path
+
 import torch
 from torch import nn
 
+from lopt.experiments.fireants_nes import FireantsVectorEvaluator
 from lopt.losses import ssd_loss
-from lopt.models import ResidualUpdateNet, ScaleOnlyResidualNet
+from lopt.models.legacy_update_net import ResidualUpdateNet, ScaleOnlyResidualNet
 from lopt.registration import run_powered_learned_registration
 from lopt.trainers import train_nes
 from lopt.data import make_gaussian_blob_pair
@@ -92,6 +96,20 @@ def test_residual_update_net_has_safe_gradient_aligned_initialization() -> None:
     assert torch.allclose(model.residual_net.net[-1].weight, torch.zeros_like(model.residual_net.net[-1].weight))
     assert torch.allclose(model.residual_net.net[-1].bias, torch.zeros_like(model.residual_net.net[-1].bias))
     assert loss < identity
+
+
+def test_residual_update_net_starts_with_zero_conv_residual() -> None:
+    model = ResidualUpdateNet(
+        in_channels=8,
+        hidden_channels=4,
+        out_channels=2,
+        spatial_dims=2,
+        initial_scale=-0.05,
+    )
+
+    dummy = torch.zeros(1, 8, 8, 8)
+    out = model(dummy)
+    assert torch.allclose(out, torch.zeros_like(out))
 
 
 def test_nes_preserves_safe_incumbent_when_samples_are_worse() -> None:
@@ -225,3 +243,53 @@ def test_nes_can_follow_search_trajectory_without_incumbent_preservation() -> No
     last_scale = float(model.base_scale.item())
     last_record_scale = float(history[-1].selected_vector[0].item())
     assert abs(last_scale - last_record_scale) < 1e-6
+
+
+def test_fireants_vector_evaluator_drops_cached_state_when_pickled() -> None:
+    evaluator = FireantsVectorEvaluator(
+        root=Path("/tmp/oasis"),
+        fireants_repo=Path("/tmp/fireants"),
+        fixed_id="fixed",
+        moving_id="moving",
+        model_type="gradient_scale",
+        hidden_channels=4,
+        initial_scale=-0.05,
+        device="cpu",
+        scales=(4, 2, 1),
+        iterations=(20, 20, 10),
+        optimizer_lr=0.5,
+        cc_kernel_size=7,
+        smooth_grad_sigma=1.0,
+        smooth_warp_sigma=0.5,
+        squaring_steps=4,
+    )
+    evaluator._state["sentinel"] = object()
+
+    restored = pickle.loads(pickle.dumps(evaluator))
+
+    assert evaluator._state
+    assert restored._state == {}
+
+
+def test_nes_accepts_update_power_schedule() -> None:
+    torch.manual_seed(0)
+    fixed, moving, _ = make_gaussian_blob_pair(size=16, translation=(0.08, -0.05))
+    model = ScaleOnlyResidualNet(initial_scale=-0.05)
+
+    history = train_nes(
+        model,
+        fixed,
+        moving,
+        epochs=3,
+        population_size=4,
+        sigma=0.01,
+        learning_rate=0.1,
+        scales=(1,),
+        iterations_per_scale=(2,),
+        update_power=4,
+        update_power_schedule=(1, 2, 4),
+        update_composition="recursive",
+        loss_fn="mse",
+    )
+
+    assert len(history) == 3

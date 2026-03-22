@@ -33,23 +33,18 @@ class UpdateNet(nn.Module):
         return self.net(x)
 
 
-class ResidualUpdateNet(nn.Module):
-    """Residual update network anchored to a stable scaled-gradient baseline."""
+class AdamNetLikeUpdateNet(nn.Module):
+    """Residual updater anchored on the negative image gradient."""
 
     def __init__(
         self,
-        in_channels: int,
         hidden_channels: int = 16,
         out_channels: int = 2,
         spatial_dims: int = 2,
-        initial_scale: float = -0.05,
-        residual_scale: float = 0.1,
     ) -> None:
         super().__init__()
-        self.base_scale = nn.Parameter(torch.tensor(initial_scale))
-        self.residual_scale = residual_scale
         self.residual_net = UpdateNet(
-            in_channels=in_channels,
+            in_channels=4,
             hidden_channels=hidden_channels,
             out_channels=out_channels,
             spatial_dims=spatial_dims,
@@ -58,18 +53,21 @@ class ResidualUpdateNet(nn.Module):
         nn.init.zeros_(final_layer.weight)
         nn.init.zeros_(final_layer.bias)
 
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
-        base_update = self.base_scale * x[:, 4:6]
-        residual = self.residual_scale * torch.tanh(self.residual_net(x))
-        return base_update + residual
+    def forward_components(
+        self,
+        gradient: torch.Tensor,
+        fixed: torch.Tensor,
+        moved: torch.Tensor,
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        residual = self.residual_net(torch.cat([fixed, moved, gradient], dim=1))
+        update = -gradient + residual
+        return -gradient, residual, update
 
-
-class ScaleOnlyResidualNet(nn.Module):
-    """Scale-only version of the residual updater for low-dimensional NES diagnostics."""
-
-    def __init__(self, initial_scale: float = -0.05) -> None:
-        super().__init__()
-        self.base_scale = nn.Parameter(torch.tensor(initial_scale))
-
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
-        return self.base_scale * x[:, 4:6]
+    def forward(
+        self,
+        gradient: torch.Tensor,
+        fixed: torch.Tensor,
+        moved: torch.Tensor,
+    ) -> torch.Tensor:
+        _, _, update = self.forward_components(gradient, fixed, moved)
+        return update

@@ -1,5 +1,5 @@
-"""Learned optimizer network definitions."""
+"""Active learned optimizer network definitions."""
 
-from lopt.models.update_net import ResidualUpdateNet, ScaleOnlyResidualNet, UpdateNet
+from lopt.models.update_net import AdamNetLikeUpdateNet, UpdateNet
 
-__all__ = ["UpdateNet", "ResidualUpdateNet", "ScaleOnlyResidualNet"]
+__all__ = ["UpdateNet", "AdamNetLikeUpdateNet"]
